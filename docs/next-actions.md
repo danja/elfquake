@@ -8,6 +8,125 @@ Nothing in this project has demonstrated earthquake prediction. Every entry
 below is either a measurement to make or a constraint that stops one from being
 made.
 
+## Options that could improve the odds
+
+Candidates, not commitments. None of them has been tried, none is scheduled,
+and the ordering is by expected effect on the blocking constraint below rather
+than by effort. Tier A buys evidence without waiting for calendar time; tier B
+makes a signal findable if one exists; tier C makes any eventual result
+believable. **Tier C changes no score. It changes whether a score can be
+reported as a finding**, and on this record that is worth as much as the rest.
+
+### A. Buy evidence without waiting
+
+**A1. Point the model path at the target design already measured as better.**
+`scripts/build-common-transformer-fixture.sh:47` reads the 7-day / M≥2.5 table.
+The 1-day / M≥2.0 table recommended by [log item 103](findings-log.md) was built
+in August to scoped `*.h1m20.*` paths and never wired into the transformer or
+transfer-trial path. In `era_3` it carries **19** held-out transitions against
+the **5** the last cross-region run used
+([log item 109](findings-log.md), [Target Design](target-design.md)).
+Cost: rebuild the stale `h1m20` table and change one input path.
+Caveat: 19 is four times 5 and still a fifth of what a claim needs.
+
+**A2. Establish the real magnitude of completeness.** `M≥2.0` is treated as the
+catalog floor, but it is the connector default (`src/elfquake/connectors/ingv.py:27`),
+not a measured completeness threshold. If the INGV FDSN service serves below it
+and Italian `Mc` sits nearer `1.5`, Gutenberg-Richter puts roughly three times
+the events per magnitude unit into the label, and event supply is what every
+target design is starved of. Cost: one catalog pull and a frequency-magnitude
+fit. Caveat: below `Mc` the catalog is incomplete in a way that varies by region
+and by year, which would write detection-network structure straight into the
+target.
+
+**A3. Replace the binary label with a count or rate target.** Under a count
+target every anchor carries information even when a binary label would not flip,
+so the transition count stops being the sample size. Score by Poisson deviance
+against the same circular-shift null. Caveat: the base-rate problem returns in a
+new costume as "predict the per-cell mean", so it needs its own stratified
+control before any number is read.
+
+**A4. Score as a point process rather than as a window classifier.** Model a
+conditional intensity over time and space and evaluate by held-out log-likelihood
+over events. The unit of evidence becomes the *event* — 13 in the week held out
+in [log item 109](findings-log.md) — instead of the label transition. This is
+the standard formulation in operational seismology and it is the cleanest exit
+from the transition-count trap. Caveat: the largest change on this list; new
+evaluation code, new null, and the fixed-cell contract retires with it.
+
+**A5. Push hard on archival backfill.** The constraint is forward calendar time.
+An archive converts it into compute. Abelian `retrieve.php` is confirmed as a
+form but not as a reproducible nonempty pull, and archival access for the NOAA
+and USNO series is still marked unconfirmed in
+[Source Inventory](source-inventory.md). Any span that pulls reproducibly adds
+history immediately. Caveat: the gain and palette history of an archived record
+is unknown, so a backfill probably arrives pre-split into several more capture
+eras.
+
+### B. Make a signal findable if there is one
+
+**B1. Regress out the known drivers and model the residual.** VLF amplitude is
+dominated by diurnal, seasonal, solar (`F10.7`) and geomagnetic (`Kp`, `Dst`)
+terms. Fit those first, model what is left. This also dissolves the date-proxy
+problem: astronomy stops being a classifier input, where five channels correlate
+above `0.6` with anchor index, and becomes a nuisance regressor, where that
+correlation is exactly what you want it to have
+([Astronomy Alignment](astronomy-alignment.md)).
+
+**B2. Compute the observables the literature actually claims, not a generic
+anomaly score.** The published candidates are terminator-time shift — the timing
+of the sunrise and sunset minima on a named transmitter-to-receiver path —
+nighttime amplitude fluctuation, and trend residual. All three are path-specific.
+The current pipeline scores whole-frame anomaly, which is not the same quantity.
+Caveat: requires identifying which spectrogram column belongs to which
+transmitter.
+
+**B3. Move from rendered JPGs to raw samples.** Palette-quantized pixels are the
+reason the record is split into eras at all. The `vlf15` Ogg stream has real
+dynamic range and no palette. Adopting it repairs nothing already captured but
+stops the era-split mechanism for everything after. Caveat: same gate as any
+source — a reproducible nonempty pull first.
+
+**B4. Add a second receiver.** One station cannot separate a local RFI change
+from an ionospheric one, and it has no spatial resolution at all — the fixed-cell
+target asks a single-point sensor to say *where*. Two separated receivers permit
+common-mode rejection. Caveat: outside this repository, and dependent on another
+operator or on new hardware.
+
+### C. Make an eventual result believable
+
+**C1. Add ETAS as the baseline.** There is no ETAS or Omori model anywhere in
+the repository. The controls in use are historical rate and climatology; the
+field-standard bar is aftershock clustering. The transfer trial already loses to
+a historical-rate control (`0.671167` against `0.69222`), so ETAS is a harder
+bar — but it is the bar a result would have to clear to mean anything. The
+stronger variant: make the **ETAS residual** the target, so trivially
+predictable clustering is removed and VLF is asked only about what ETAS cannot
+do.
+
+**C2. Report seed ensembles with an interval, never a single-seed point score.**
+The same configuration produced `0.513960` and then exactly `0.500000` a day
+apart ([log item 109](findings-log.md)). Ten seeds and a spread would have
+caught that on the first run. Cheap, and it removes a whole class of false
+positive.
+
+**C3. Shrink the model that makes the claim.** At tens of transitions a
+transformer cannot be justified on evidence. A logistic model or gradient-boosted
+trees over a handful of B1 and B2 features would score no worse and would fail
+interpretably. Keep the transformer for representation learning; put a small
+model on the head of anything reported.
+
+**C4. Pretrain on the unlabeled stream with a forecasting objective.** Labels are
+the scarce resource; VLF frames are not. Next-interval spectrum prediction, or
+contrastive matching across time, uses the entire record regardless of event
+supply. Caveat: representation quality cannot be checked without labels, so this
+improves the odds without producing a result.
+
+**C5. Pre-register before the transitions accrue.** There will be one first look
+at a low-hundreds transition count, and every design, threshold and ablation
+choice made after seeing it spends the claim. Write the design, metric, null and
+decision rule down now, and record how many variants have already been tried.
+
 ## The blocking constraint
 
 **Held-out label variation, not features, model capacity, or CPU time.**
