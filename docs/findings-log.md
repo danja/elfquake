@@ -337,6 +337,78 @@ onward are the detailed findings record.
 
     **This is an interface check, not a forecast.** It confirms the all-source chain runs end to end on current data and emits continuous coordinates rather than grid cells. At 5 held-out label transitions it cannot do more, which is the item-103 constraint again.
 
+110. **Tier-A evidence work, 2026-08-27. Held-out label transitions in `era_3` went from 2 to 31 with no additional calendar time, and a defect voided every VLF ablation in item 104. With 15.5 times the evidence the classifier still scores `0.502434`.**
+
+    **(a) The item-104 tables were scored without VLF image features.** The 1-day / M≥2.0 design was built by writing `build-prospective-vlf-windows` output straight to a path named `all_italy.prospective_vlf_image_windows.h1m20.csv`, skipping the `join-vlf-image-features` step the live pipeline runs to reach that filename. The table had 47 columns against the live table's 63, missing all 16 `vlf_image_*` features. Because `vlf_only` resolves to `vlf_metadata + vlf_image + ...` (`src/elfquake/models/feature_groups.py:46`), item 104's `vlf_only` `0.506800`, `seismic_vlf` `0.515191`, `full_multimodal` `0.489631` and `all_features` `0.455515` were computed over capture counts, byte totals, JPEG dimensions and file entropy. **No spectrogram content entered any of them.** Those four numbers are withdrawn; `seismic_only` and `stratum_base_rate` in the same table are unaffected. Rebuilt through the join. See `MISTAKES.md`.
+
+    **(b) `M≥2.0` was never the catalog floor.** Item 103 called it one and concluded the threshold could go no lower. It was the `min_magnitude` default of `src/elfquake/connectors/ingv.py:27`. The INGV FDSN service accepts `minmag=0`; what fails is `limit=50000`, which returns `HTTP 400` and looks like a rejected magnitude. The service caps `limit` at `10000`, so a long span must be chunked. Over `2025-08-01` to `2026-07-27` in 12 monthly chunks it returned **17,196 events down to `M0.0`**. Maximum-curvature completeness is **`Mc = 1.1`**, Aki MLE b-value `0.787` over the 9,390 events at or above it. `M≥1.5` yields `2.64` times the events of `M≥2.0`, matching the `10^(0.787x0.5) = 2.48` the b-value predicts. Working request shape and the frequency-magnitude table are in [Target Design](target-design.md). The `M≥1.5` catalog is stored under `data/raw/ingv/m15/` and `data/derived/ingv/m15/`; the subdirectory is deliberate, since `refresh-ingv-events.sh` globs at `-maxdepth 1` and would otherwise sweep a lower-threshold catalog into the `M≥2.0` combined tables.
+
+    **(c) What the two changes bought.** Same anchors, same 1.5° cells, transitions counted as label changes between consecutive anchors, held out as the last 20% of anchor times. `era_3` only, since item 96 forbids pooling across the palette shift:
+
+    | Design | Held-out transitions, `era_3` | Two-class cells | Held-out positive rate |
+    | --- | --- | --- | --- |
+    | 7-day / `M≥2.5` (previous default) | 2 | 2 of 19 | `0.2357` |
+    | 1-day / `M≥2.0` | 21 | 9 of 19 | `0.1201` |
+    | 1-day / `M≥1.5` | **31** | 14 of 19 | `0.2414` |
+
+    A factor of **15.5** from target design and catalog threshold alone. The `M≥1.5` design also holds the positive rate at `0.2414`, close to the old `0.2357`, where the `M≥2.0` design degrades it to `0.1201`. `scripts/build-common-transformer-fixture.sh` now takes `ITALY_LABELED`, so the design a run trains on is one environment variable.
+
+    **(d) The extra evidence did not produce a signal.** Full chain re-run on the 1-day / `M≥1.5` design — fixture 17,438 rows and 12 datasets, channel gate clean, 96 sequence manifests, then `run-cross-region-generative-smoke.sh`. Holdout `2026-08-16T07:30Z` to `2026-08-23T07:30Z`, which is nine days more recent than item 109's because a 1-day horizon matures a week faster. 13,376 train / 3,344 test rows. `italy_multimodal` fine-tune balanced accuracy **`0.502434`** against a training figure of `0.573554`; linear probe `0.499472`; masking astronomy `0.500000`, masking seismic `0.500736`, masking Italy VLF `0.489208`. Every ablation is within `0.011` of chance.
+
+    This is the first `0.5` in the project that carries weight. At 2 transitions a chance score was uninformative; at 31 it is a considerably better-supported null. It is still not a demonstration of absence — 31 is well short of the low hundreds — but it is no longer *only* a statement about sample size.
+
+    **(e) The coordinate head is again worse than climatology.** 6 generated epicentres against 8 actual `M≥1.5` events; median nearest-actual `255.4 km`. Drawing 6 epicentres from the 5,055 pre-holdout historical events gives a median-of-medians of `149.2 km` (5th-95th `69.6`-`269.4`), and **`93.1%` of those draws land at least as close to the week's events as the model does** — worse than item 109's `86.5%`. All six predictions cluster in the central Apennines and one Alpine point; five of the eight actual events are nowhere near them. Map at `docs/images/cross-region-generative-smoke-h1m15.png`.
+
+    Nothing here is evidence that VLF, astronomy or seismic history predicts earthquakes.
+
+111. **A5 archival backfill, 2026-08-27. The VLF route is closed at both ends; the astronomy route was already open and the doc saying otherwise was stale. Two collector services were found in `failed` state.**
+
+    **(a) `abelian.org` no longer exists.** Every Abelian endpoint in the repo — `live-stream.php` (the `vlf15` raw Ogg stream) and `retrieve.php` (the archive form) — resolves to nothing. `getent` returns "Name or service not known" locally and `dig @1.1.1.1 abelian.org` returns **`SERVFAIL`** with no NS records, while `vlf.it` returns `NOERROR` from the same resolver. This is the domain's nameservers being gone, not a local block. Nine archive probes spanning 1 to 800 days back all failed at DNS before reaching HTTP. `src/elfquake/connectors/vlf_abelian_*.py`, the `fetch-vlf-abelian-cumiana-archive`, `probe-vlf-abelian-cumiana-archive` and `record-vlf-abelian-cumiana` commands, and the archived `docs/archive/vlf-abelian.md` notes are all dead code against a dead host; the row in [Source Inventory](source-inventory.md) is marked accordingly.
+
+    This closes **two** options at once: A5's archive route and B3's "move from rendered JPGs to raw samples", which depended on the same `vlf15` stream. Raw VLF samples are not obtainable from any endpoint this project knows about.
+
+    **(b) The live captures were never Abelian.** They come from `http://www.vlf.it/cumiana/last_E-VLF.jpg` (`data/raw/vlf/cumiana/manifest.csv`), which is alive and serving on schedule; `elfquake.service` is running normally. The two facts are unrelated and it was only luck that the dead host was not the capture host. `http://www.vlf.it/cumiana/` returns `403` (directory listing disabled) and no archive index is discoverable, so vlf.it serves *current* images only. **The sole remaining route to historical VLF is asking the operator**, which merges A5 into the item 105(c) email — that email is now the only path to both historical data and raw samples, not just to the receiver-gain question.
+
+    **(c) The astronomy archives were already deep, and the "unconfirmed" note was wrong.** `data/derived/astronomy/gfz_kp_ap.csv` holds **276,576 rows from 1932-01-01**, and `f107_daily.csv` holds **23,883 rows from 2004-10-28**. Kyoto Dst is fetched per month. Astronomy needs no backfill work. It also cannot extend the modeling record on its own, because every anchor requires a VLF capture to exist.
+
+    **(d) `elfquake-space-weather.service` had been failing since at least 2026-08-26, and the derived astronomy tables were four days stale.** Kyoto serves each month from exactly one tier and promotes months as they are revised. `refresh-space-weather.sh` pinned `DST_TIER=realtime` for both the current and previous month. Probed 2026-08-27: `202608` → `realtime` `200`, `202607` and `202606` → `realtime` `403`, `provisional` `200`. So the previous month 403s **every month, permanently, from the first rollover onward**. Under `set -euo pipefail` that 403 aborted the script *before* the normalize steps, so raw captures kept arriving while `data/derived/astronomy/*.csv` stopped advancing on 2026-08-23 — with no error visible to anything downstream. Every astronomy channel in the item-110 runs was four days stale. Fixed: tiers are now tried `final provisional realtime` and a month no tier serves is a counted warning rather than an abort. After the fix all three months normalized and August gained 4 days of rows.
+
+    **(e) `elfquake-japan-vlf.service` is failing on a systemd start timeout**, killed mid-transfer after ~29 minutes of CPU having processed several files. Japan remains parked with 9 VLF-observed windows against 124 missing and nothing to train on, so this is recorded rather than fixed. Japan ISEE data remain research-use-only.
+
+    **Lesson.** Two of three timer-driven collectors were in `failed` state and neither had surfaced anywhere in the documentation, the freshness guard, or any evaluation. `require_fresh_inputs` compares derived artifacts against the event catalog; it cannot see a collector that stopped, because the file it would check is the one that stopped being written. Check `systemctl list-units --all | grep elfquake` as part of the post-refresh routine.
+
+112. **Eight days of accrued data, and the first seed ensemble, 2026-09-04. The ensemble shows the classifier is not distinguishable from chance and that three previously reported single-seed scores were all draws from one noise distribution.**
+
+    **(a) What accrued.** 1,035 captures (was 849 at item 108), a 465-event `M≥2.0` prospective catalog and a 1,235-event `M≥1.5` catalog, and astronomy current to 2026-09-04. `era_3` held-out label transitions went **31 → 41** in eight days, an accrual of `1.25`/day against the `1.09`/day projected in item 110. The palette diagnostic still reports **exactly two variants and one change point**, so `era_3` remains unbroken across 758 captures from `2026-07-11` to `2026-09-04` and no cross-era comparison is invalidated.
+
+    **(b) The Dst tier fix survived the case it was written for.** The space-weather collector failed for months on end whenever a month rolled over and Kyoto promoted the previous month off `realtime` (item 111(d)). September rolled over on 2026-09-01 with the fallback in place: `kyoto_dst_202609.csv` exists, the unit reports `Deactivated successfully`, and the derived astronomy tables are current. This is the first month boundary the collector has crossed without breaking.
+
+    **(c) Five seeds, and the numbers stop supporting a point estimate.** The same configuration, same data, seeds `42`-`46`, on the 1-day / `M≥1.5` design with 15,701 train / 3,926 test rows and 806 test positives:
+
+    | Ablation | Mean | SD | Min | Max |
+    | --- | --- | --- | --- | --- |
+    | `italy_multimodal` | `0.507415` | `0.024332` | `0.475160` | `0.541439` |
+    | `without_astronomy` | `0.528825` | `0.029636` | `0.499995` | `0.572007` |
+    | `without_seismic` | `0.525312` | `0.026032` | `0.500000` | `0.554203` |
+    | `without_italy_vlf` | `0.482055` | `0.020724` | `0.448248` | `0.502616` |
+    | `linear_probe` | `0.513098` | `0.018546` | `0.487159` | `0.538689` |
+
+    The 95% confidence interval on `italy_multimodal` is **`0.4772` to `0.5376`**, which contains `0.5`; `t = 0.681` on 4 df against a `2.776` threshold. **The classifier is not distinguishable from chance.** Two ablations that *remove* a modality score higher than the full input, which is the signature of noise rather than of a modality being harmful.
+
+    **(d) Three earlier "results" were the same distribution sampled once each.** The single-seed values reported in items 107, 109 and 110 — `0.513960`, `0.500000`, `0.502434` — all fall between the 40th and 60th percentile of this five-seed spread. None of them was informative about anything but which seed was drawn. Item 110's reading that `0.502434` was "the first `0.5` in this project that carries weight" was **overstated**: the weight came from the transition count, but the point estimate itself had a spread of `0.066` that went unmeasured. Report ensembles with an interval; a single-seed transformer score on this data is not a result.
+
+    **(e) The coordinate head still loses to climatology, by less.** Holdout `2026-08-25T07:45Z` to `2026-09-01T07:45Z`, 7 generated epicentres against 10 actual `M≥1.5` events, model median nearest-actual `128.3 km`. Against a pool matched to the target (`M≥1.5` since 2026-06-01, 721 events) climatology gives `114.8 km` with **`57.8%`** of draws at least as close; against the deeper `M≥2.0` full-history pool (5,098 events, comparable to item 111) it gives `101.5 km` with **`73.7%`**. Both still favour drawing past epicentres at random over the model, though by much less than item 109's `86.5%` and item 110's `93.1%`. The two pools are not interchangeable and the shallower one is the matched control; quote the pool with the number.
+
+    Nothing here is evidence that VLF, astronomy or seismic history predicts earthquakes.
+
+113. **The spatial labeled table was never on the refresh path, 2026-09-04.** `refresh-prospective-labels.sh` built the prospective and `label-multimodal-targets` tables but **never** `all_italy.spatial_vlf_image_windows.labeled.csv`, which is the input every fixed-cell evaluation reads. On 2026-09-04 that table was 13 days old against a catalog current to the minute.
+
+    This is the item-89 pattern with the guard pointed the wrong way. All five `evaluate-italy-spatial-*.sh` scripts call `require_fresh_inputs` on `SPATIAL_LABELS`, so the staleness would have been *reported* — but nothing anywhere wrote `SPATIAL_LABELS`, so the guard was watching a file that could only ever get older, and the fix for item 89 gave the appearance of coverage without it.
+
+    Fixed: `refresh-prospective-labels.sh` now builds both designs — the 7-day / `M≥2.5` table for continuity with existing reports, and the 1-day / `M≥1.5` table used by current runs, including the `join-vlf-image-features` step whose omission voided item 104 (item 110(a)). The `M≥1.5` catalog is refreshed only when it already exists, so creating it stays a deliberate act. The refresh now ends by printing held-out transition counts for both designs, which is the "count before the score" rule of [Next Actions](next-actions.md) made automatic rather than remembered. First run after the fix, `era_3`: 7-day / `M≥2.5` gives **4** held-out transitions, 1-day / `M≥1.5` gives **41**.
+
+    New helper `scripts/count-label-transitions.sh` prints anchors, labeled rows, held-out rows and positive rate, and full-record and held-out transition counts, with `ERA_START` to restrict to one capture era.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside

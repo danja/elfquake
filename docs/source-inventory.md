@@ -12,7 +12,7 @@ Italy remains the production scope. Japan sources are maintained in a separate n
 | **INGV FDSN station**| Station metadata | `https://webservices.ingv.it/fdsnws/station/1/` | StationXML, text | *Candidate* |
 | **INGV FDSN dataselect**| Waveform signals | `https://webservices.ingv.it/fdsnws/dataselect/1/` | MiniSEED | *Candidate* |
 | **vlf.it Cumiana live**| VLF radio context | `http://www.vlf.it/cumiana/livedata.html` | JPG spectrograms | **Usable**: live image endpoints confirmed; raw waveforms pending. |
-| **Abelian Cumiana VLF**| VLF audio & archives | `http://abelian.org/vlf/` | Ogg live stream, retrieve form | *Candidate*: live/archive endpoints respond, but empty/zero-byte pulls. |
+| **Abelian Cumiana VLF**| VLF audio & archives | `http://abelian.org/vlf/` | Ogg live stream, retrieve form | **Dead (2026-08-27)**: domain no longer resolves, `SERVFAIL` with no NS records. Never reached a nonempty pull and now cannot. See [log item 111](findings-log.md). |
 | **NOAA SWPC** | Solar & geomagnetic indices | `https://services.swpc.noaa.gov/json/` | JSON | **Usable**: monthly solar cycle; rolling indexes (Kp, Dst, GOES X-ray). |
 | **NOAA/NCEI GOES SEM**| GOES XRS science archives| `https://www.ncei.noaa.gov/instruments/solar-space-observing/particle-detectors/sem/goes/access/` | NetCDF | **Usable**: historical GOES-15 NetCDF archive (2010–2020) confirmed. |
 | **GFZ Kp** | Planetary Kp/ap archive | `https://kp.gfz.de/app/files/Kp_ap_since_1932.txt` | text | **Usable**: historical Kp/ap data since 1932 confirmed. |

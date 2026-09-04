@@ -11,7 +11,12 @@ REPORT="${REPORT:-$ROOT/transformer_report.json}"
 MAP_DIR="${MAP_DIR:-$ROOT/map_inputs}"
 MAP="${MAP:-docs/images/cross-region-generative-smoke.png}"
 REAL_EVENTS="${REAL_EVENTS:-data/derived/ingv/events_italy_all_available.combined.normalized.csv}"
-SEED="${SEED:-42}"
+# Seeds to average over. A single-seed point score is not reportable: the same
+# configuration produced 0.513960 and then exactly 0.500000 on consecutive days
+# (log items 107, 109), which was seed noise read as a result. The evaluator
+# loops over every --seed given and writes a summary mean, so an ensemble costs
+# only run time.
+SEEDS="${SEEDS:-${SEED:-42 43 44 45 46}}"
 FIXTURE="${FIXTURE:-data/derived/models/common_transformer_fixture.csv}"
 SEQUENCE_ROOT="${SEQUENCE_ROOT:-data/derived/models/common_transformer_fixture_sequences}"
 
@@ -58,6 +63,9 @@ manifest_args=(
 japan_args=(
   --japan-sequence-manifest "$(seq_manifest japan_moshiri_japan_vlf_sequence)"
 )
+seed_args=()
+for seed in $SEEDS; do seed_args+=(--seed "$seed"); done
+
 italy_args=(
   --italy-sequence-manifest "$(seq_manifest italy_all_seismic_sequence)"
   --italy-sequence-manifest "$(seq_manifest italy_all_astronomy_sequence)"
@@ -72,7 +80,7 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src "$PYTHON_BIN" -m elfquake.cli evaluate-
   --italy-modality seismic --italy-modality italy_vlf --italy-modality astronomy \
   --regime synthetic_then_japan_then_italy \
   --out "$REPORT" \
-  --seed "$SEED" \
+  "${seed_args[@]}" \
   --lookback-steps "${LOOKBACK_STEPS:-12}" \
   --patch-steps "${PATCH_STEPS:-3}" \
   --ssl-epochs "${SSL_EPOCHS:-3}" \

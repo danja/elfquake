@@ -1,5 +1,18 @@
 # Abelian VLF
 
+> **Dead source — `abelian.org` no longer exists (checked 2026-08-27).**
+> A public resolver returns `SERVFAIL` with no NS records for the domain, while
+> `vlf.it` resolves normally from the same resolver, so this is the domain being
+> gone rather than a local network problem. Every endpoint and command below is
+> retained as a record of what was tried; none of them can work. This closes the
+> archive-backfill route (option A5) and the raw-sample route (option B3) in
+> [Next Actions](../next-actions.md); see
+> [log item 111](../findings-log.md).
+>
+> The live Cumiana spectrograms this project actually captures were never served
+> from here — they come from `http://www.vlf.it/cumiana/last_E-VLF.jpg`
+> (`data/raw/vlf/cumiana/manifest.csv`) and are unaffected.
+
 Candidate source for live and archived natural-radio samples.
 
 ## Endpoints
@@ -56,7 +69,11 @@ PYTHONPATH=src python -m elfquake.cli extract-vlf-audio-features --audio-root da
 
 ## Decision
 
-Treat Abelian as a promising raw VLF candidate, not yet a validated dataset. Mark it usable only after reproducible nonempty live or archive pulls cover time ranges useful for INGV alignment.
+~~Treat Abelian as a promising raw VLF candidate, not yet a validated dataset. Mark it usable only after reproducible nonempty live or archive pulls cover time ranges useful for INGV alignment.~~
+
+**Superseded 2026-08-27: unusable, host gone.** It never reached a reproducible
+nonempty pull and now cannot. Nine archive probes spanning 1 to 800 days back
+all failed at DNS resolution before reaching HTTP.
 
 ## Probe Results
 

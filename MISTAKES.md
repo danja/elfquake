@@ -226,3 +226,122 @@ ever have found it.
 `AS_OF_UTC` is needed to reproduce an old run. When pinning a date, magnitude,
 or window during development, make the pinned value the override and the
 derived value the default, not the other way round.
+
+## 2026-08-27 — A path named for a join that never ran
+
+**What happened.** The 1-day / M≥2.0 target design of findings-log item 104 was
+built by writing `build-prospective-vlf-windows` output directly to
+`all_italy.prospective_vlf_image_windows.h1m20.csv`. The live pipeline reaches
+that filename in two steps: build the window table, then
+`join-vlf-image-features` onto it. The recipe in `docs/target-design.md` skipped
+the join and kept the name. The table had 47 columns where the live one had 63,
+missing all 16 `vlf_image_*` features.
+
+Because `vlf_only` resolves to `vlf_metadata + vlf_image + ...`
+(`src/elfquake/models/feature_groups.py:46`), and only `vlf_metadata` was
+present, every VLF ablation in item 104 — `vlf_only` `0.506800`, `seismic_vlf`
+`0.515191`, `full_multimodal` `0.489631`, `all_features` `0.455515` — was scored
+on capture counts, byte totals, JPEG dimensions and file entropy. No
+spectrogram content entered any of them. The scores are not wrong about what
+they measured; they were read as being about VLF radio data, and they were about
+file bookkeeping.
+
+**Root cause.** The output path was named for the schema it was supposed to
+have rather than the schema it did have, and nothing downstream checked. The
+channel gate counts constant channels, not absent ones, so a table missing a
+whole modality passes every guard in the repo.
+
+**Prevention.** Rebuilt through the join (see
+`docs/target-design.md`). More generally: a derived table's filename is not
+evidence of its schema. When a recipe writes to a path the live pipeline
+produces in more steps than the recipe has, compare the column sets before
+reading any score off it — `head -1 a.csv | tr ',' '\n' | sort` against the
+same for `b.csv` takes one command and would have caught this immediately.
+
+## 2026-08-27 — A pinned API tier that was guaranteed to expire, and a failure that ate the steps after it
+
+**What happened.** `elfquake-space-weather.service` had been failing since at
+least 2026-08-26 and `data/derived/astronomy/*.csv` had not advanced since
+2026-08-23. Every astronomy channel used in the item-110 runs was four days
+stale. Nothing downstream reported anything.
+
+Two independent defects stacked:
+
+1. **A pinned tier with an expiry date.** Kyoto serves Dst from exactly one of
+   `final`, `provisional` or `realtime` per month, promoting months as they are
+   revised. `refresh-space-weather.sh` pinned `DST_TIER=realtime` and fetched
+   both the current and the previous month. Probed 2026-08-27: `202608` →
+   `realtime 200`; `202607` and `202606` → `realtime 403`, `provisional 200`.
+   The previous month therefore fails **every month, permanently, from the first
+   rollover onward**. It worked when written and could not keep working.
+2. **`set -e` turning a partial failure into a silent one.** The 403 aborted the
+   script before the `normalize-*` steps at the bottom. Kp/ap and F10.7 were
+   fetched successfully and stored as raw captures on every run — so the raw
+   tree looked healthy — while the derived tables the model actually reads
+   stopped being written.
+
+**Root cause.** The script does two unrelated jobs (fetch, then normalize three
+sources) in one `set -e` sequence, so any fetch failure silently cancels all
+normalization. Compounded by the same class of error as the frozen `AS_OF_UTC`
+of 2026-08-22: a value pinned because it was correct at the time, in a place
+where upstream guarantees it will not stay correct.
+
+**Prevention.** Tiers are now probed `final provisional realtime` and a month no
+tier serves is a counted warning, not an abort. More generally: when an upstream
+publishes the same resource through tiers, epochs, or versions, **probe, never
+pin** — a pinned tier is a timer set for the next promotion. And when one script
+fetches several independent sources, a failure in one must not cancel the
+processing of the others.
+
+**Second prevention, separate lesson.** Two of the three timer-driven collectors
+were in `failed` state and nothing surfaced it. `require_fresh_inputs` compares
+derived artifacts against the event catalog and cannot detect a collector that
+stopped, because the file it would check is the one that stopped being written.
+Freshness guards verify that *derivations* ran; they say nothing about whether
+*acquisition* ran. `systemctl list-units --all | grep elfquake` is now part of
+the post-refresh routine in `docs/next-actions.md`.
+
+## 2026-09-04 — A guard on a file that nothing writes
+
+**What happened.** `all_italy.spatial_vlf_image_windows.labeled.csv` — the input
+every fixed-cell evaluation reads — was 13 days old against an event catalog
+current to the minute. `refresh-prospective-labels.sh` built the prospective
+tables and the `label-multimodal-targets` outputs and never built the spatial
+one.
+
+**Root cause.** Item 89 established that a script reading a derived artifact
+should check its age against the catalog, and all five
+`evaluate-italy-spatial-*.sh` scripts duly call `require_fresh_inputs` on
+`SPATIAL_LABELS`. But no script on any refresh path wrote `SPATIAL_LABELS`. The
+guard was watching a file that could only ever get older, so it would have
+reported the staleness forever and fixed it never. Adding the guard had made the
+gap look closed.
+
+**Prevention.** The refresh now builds both spatial designs and ends by printing
+held-out transition counts for each. More generally: **a freshness guard is a
+detector, not a producer.** For every input a guard watches, name the script
+that writes it; if there is no such script, the guard is documenting a hole
+rather than covering one.
+
+## 2026-09-04 — Three single-seed scores reported as results
+
+**What happened.** Items 107, 109 and 110 each reported a single-seed transformer
+balanced accuracy — `0.513960`, `0.500000`, `0.502434` — and reasoned about the
+differences between them. Item 109 explicitly diagnosed the first as seed noise
+but then quoted its own single seed the same way. Item 110 went further and
+called `0.502434` "the first `0.5` in this project that carries weight".
+
+Running five seeds on identical data gives mean `0.507415`, SD `0.024332`,
+range `0.475160`-`0.541439`, 95% CI `0.4772`-`0.5376`. All three published
+values fall between the 40th and 60th percentile of that one distribution.
+
+**Root cause.** `--seed` already accepted `action="append"` and the evaluator
+already looped over seeds and wrote a summary mean. The capability was present
+the whole time; `run-cross-region-generative-smoke.sh` passed one seed, and no
+one checked. The cost of the ensemble turned out to be run time alone.
+
+**Prevention.** The smoke script now takes `SEEDS` and defaults to five. Added to
+the reading rules in `docs/next-actions.md`: never quote a single-seed
+transformer score. More generally: before concluding anything from the
+difference between two runs, establish the spread *within* one configuration —
+otherwise the comparison is between two draws from an unmeasured distribution.

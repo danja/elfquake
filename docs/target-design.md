@@ -77,8 +77,13 @@ Full-record and held-out label transitions by design:
    held-out `6` → `27`. Nothing is lost: the shorter horizon is strictly more
    informative because it stops one event painting a week of anchors positive.
 2. **Lowering the magnitude threshold helps more than anything else.** At 1.5°
-   / 1 day, M≥3.0 → M≥2.5 → M≥2.0 gives `17` → `31` → `94`. M≥2.0 is the
-   catalog floor, so this is the ceiling.
+   / 1 day, M≥3.0 → M≥2.5 → M≥2.0 gives `17` → `31` → `94`. ~~M≥2.0 is the
+   catalog floor, so this is the ceiling.~~ **Wrong — corrected 2026-08-27.**
+   `M≥2.0` was the `min_magnitude` default of the connector
+   (`src/elfquake/connectors/ingv.py:27`), not a property of the catalog. The
+   INGV FDSN service serves down to `M0.0`, and the measured completeness
+   threshold for Italy is `Mc = 1.1`. There is real headroom below `2.0`; see
+   *Catalog completeness* below.
 3. **Coarser cells saturate.** 3.0° / M≥2.0 / 7 days has a positive rate of
    `0.879556` and **two** transitions in the entire record — the target
    saturation the fixed-cell decomposition was introduced to fix, reappearing
@@ -359,3 +364,92 @@ What is worth doing meanwhile, in rough order of leverage:
   count grows roughly linearly with span.
 * Leave the per-cell rate residual and single-regional-target designs from item
   103 untested until there is enough label variation to tell them apart.
+
+## The item-104 tables were scored without VLF image features (2026-08-27)
+
+Every VLF ablation in *The shortened design, built and evaluated (2026-08-21)*
+above is void. The recipe in that section wrote `build-prospective-vlf-windows`
+output straight to
+`all_italy.prospective_vlf_image_windows.h1m20.csv` and skipped
+`join-vlf-image-features`, which the live pipeline runs to reach that filename.
+The resulting table had **47 columns against the live table's 63**, missing all
+16 `vlf_image_*` features.
+
+`vlf_only` resolves to `vlf_metadata + vlf_image + synthetic_piezo_vlf +
+japan_vlf` (`src/elfquake/models/feature_groups.py:46`). Only `vlf_metadata` was
+present, so `vlf_only` `0.506800`, `seismic_vlf` `0.515191`, `full_multimodal`
+`0.489631` and `all_features` `0.455515` were computed over capture counts, byte
+totals, JPEG width and height, and file entropy. **No spectrogram content
+entered any of them.** Those numbers are not evidence about VLF radio data. See
+`MISTAKES.md`.
+
+The design was rebuilt through the join on 2026-08-27. `seismic_only` and
+`stratum_base_rate` in that table are unaffected, since neither reads a VLF
+column.
+
+## Catalog completeness (2026-08-27)
+
+Measured directly, because the claim that `M≥2.0` was the catalog floor was an
+artifact of a connector default rather than a fact about the catalog.
+
+**Working request shape.** `minmag=0` is accepted. The service caps `limit` at
+`10000` — `limit=50000` returns `HTTP 400`, which is what a naive year-long pull
+looks like when it fails. Chunk monthly and combine:
+
+```
+https://webservices.ingv.it/fdsnws/event/1/query?starttime=...&endtime=...
+  &minmag=0&maxmag=10&mindepth=-10&maxdepth=1000
+  &minlat=35&maxlat=48&minlon=6&maxlon=19
+  &minversion=100&orderby=time-asc&format=text&limit=10000
+```
+
+Over `2025-08-01` to `2026-07-27` (360 days, 12 monthly chunks) the service
+returned **17,196 events down to `M0.0`**. The frequency-magnitude distribution
+peaks at the `1.1` bin, giving a maximum-curvature `Mc = 1.1` and an Aki MLE
+b-value of `0.787` over the 9,390 events at or above it.
+
+| Threshold | Events / 360 d | Multiplier over `M≥2.0` |
+| --- | --- | --- |
+| `M≥1.0` | 10,687 | ×5.90 |
+| `M≥1.5` | 4,788 | **×2.64** |
+| `M≥1.8` | 2,671 | ×1.47 |
+| `M≥2.0` | 1,812 | — |
+| `M≥2.5` | 599 | ×0.33 |
+
+`M≥1.5` sits `0.4` magnitude units above `Mc` and multiplies event supply by
+`2.64`. The observed ratio matches the `10^(b×0.5) = 2.48` that `b = 0.787`
+predicts, which is the consistency check that the extra events are real
+detections rather than a catalog artifact.
+
+**Caveat.** `Mc = 1.1` is a whole-Italy aggregate. Completeness varies by region
+and epoch with network geometry, so per-cell `Mc` is higher in some of the 19
+cells than in others, and a threshold near `Mc` writes network structure into
+the target. `M≥1.5` is chosen for margin, not because it is the lowest usable
+threshold.
+
+## What the two changes are worth, measured (2026-08-27)
+
+Three designs over the same anchors and the same 1.5° cells, transitions counted
+as label changes between consecutive anchors, held out as the last 20% of anchor
+times. `era_3` is the only honest comparison, since item 96 forbids pooling
+across the palette shift.
+
+| Design | Held-out transitions, pooled | **Held-out transitions, `era_3`** | Two-class cells, `era_3` | Held-out positive rate |
+| --- | --- | --- | --- | --- |
+| 7-day / `M≥2.5` (in use, feeds the transformer) | 5 | **2** | 2 of 19 | `0.2357` |
+| 1-day / `M≥2.0` (rebuilt with image features) | 25 | **21** | 9 of 19 | `0.1201` |
+| 1-day / `M≥1.5` (new catalog below the old floor) | 41 | **31** | 14 of 19 | `0.2414` |
+
+**`era_3` held-out transitions go from 2 to 31 — a factor of 15.5 — with no
+additional calendar time.** The 1-day / `M≥1.5` design also restores the
+held-out positive rate to `0.2414`, close to the 7-day design's `0.2357`, so the
+extra transitions do not come at the cost of a degenerate class balance the way
+the 1-day / `M≥2.0` design's `0.1201` does.
+
+This is a change in how much a run *could* show. It is not a result, and none of
+these numbers is evidence that anything predicts earthquakes.
+
+The `M≥1.5` catalog is stored under `data/raw/ingv/m15/` and
+`data/derived/ingv/m15/`, deliberately in subdirectories: `refresh-ingv-events.sh`
+globs with `-maxdepth 1`, so a lower-threshold catalog cannot be swept into the
+`M≥2.0` combined tables by the existing refresh path.
