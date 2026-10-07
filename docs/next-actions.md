@@ -179,7 +179,7 @@ that count before any score
 
 Current counts, held out:
 
-Measured 2026-09-04, `era_3`, by `./scripts/count-label-transitions.sh`:
+Measured 2026-09-04, `era_3`, by `./scripts/count-label-transitions.sh`. **Re-measured 2026-10-07: 67 held out for the 1-day / `M≥1.5` design and 8 for 7-day / `M≥2.5`, but the holdout window moved, so the figures are not comparable with the table below ([log item 114](findings-log.md)).**
 
 | Partition | Transitions | Two-class cells |
 | --- | --- | --- |

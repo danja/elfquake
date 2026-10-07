@@ -409,6 +409,14 @@ onward are the detailed findings record.
 
     New helper `scripts/count-label-transitions.sh` prints anchors, labeled rows, held-out rows and positive rate, and full-record and held-out transition counts, with `ERA_START` to restrict to one capture era.
 
+114. **Refresh after a 33-day gap, 2026-10-07.** Collection had continued (2,194 captures, 1,218-event `M≥1.5` catalog) but nothing had rebuilt the labeled tables since 2026-09-04, so the transition counts and the projection in `next-actions.md` were unchecked for a month. Collection timers do not run the refresh; it is a manual step.
+
+    **(a) Palette.** `diagnose-vlf-palette-shift.sh` still reports exactly two palettes and one change point (2026-07-06 to 2026-07-11). `era_3` is unbroken: 1,917 captures from 2026-07-11 to 2026-10-07.
+
+    **(b) Counts, `era_3` from `2026-07-28T08:51:25Z`.** 1-day / `M≥1.5`: full-record 407 transitions, **67 held out** (14 of 19 cells two-class), holdout opening 2026-09-26. 7-day / `M≥2.5`: full-record 49, 8 held out. **These are not comparable with the 41 and 4 of item 113**: the holdout is the most recent week with known outcomes, so it moved, and the full-record count is the steadier measure of accrual. The 100-transition projection for 2026-10-21 is therefore not confirmed or refuted by the held-out figure; re-check it against a fixed holdout definition.
+
+    **(c) Collector failure.** `elfquake-japan-vlf.service` failed on 2026-10-07 with a start timeout during a slow ISEE download (34 min CPU). The timer remains armed. Japan is the research-only side track and does not affect the Italy counts.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside
