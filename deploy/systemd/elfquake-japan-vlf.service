@@ -18,7 +18,11 @@ Environment=LOOKBACK_MONTHS=1
 Environment=MAX_FILES=1
 EnvironmentFile=-/etc/default/elfquake
 ExecStart=/bin/bash /home/danny/github/elfquake/scripts/refresh-japan-vlf.sh
-TimeoutStartSec=20min
+# A first run catches up on the whole manifest (about 1,500 files, a minute
+# each); later runs re-join every file (under a second each) before the
+# combined table is built at the end. 2h lets both finish; the catch-up
+# then spreads over a few runs.
+TimeoutStartSec=2h
 TimeoutStopSec=30s
 NoNewPrivileges=true
 PrivateTmp=true
