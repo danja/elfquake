@@ -32,6 +32,9 @@ run_cli() {
 
 # Newest raw capture matching a filename prefix, or empty if there is none.
 latest_raw() {
+  # A fresh checkout has no captures yet: under pipefail a find on a missing
+  # folder would end the whole script, silently (its error goes to /dev/null).
+  [ -d "$RAW_ROOT/captures" ] || return 0
   find "$RAW_ROOT/captures" -type f -name "$1*" ! -name "*.metadata.json" 2>/dev/null \
     | sort | tail -n 1
 }

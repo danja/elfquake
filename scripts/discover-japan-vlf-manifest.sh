@@ -15,12 +15,12 @@ listing="$(mktemp)"
 trap 'rm -f "$listing"' EXIT
 curl --fail --location --max-time 60 --output "$listing" "$ARCHIVE_URL"
 
-mapfile -t files < <(rg -o "isee_vlf_${STATION}_[0-9]+_v[0-9]+\\.cdf" "$listing" | sort -u | tail -n "$MAX_FILES")
+mapfile -t files < <(grep -oE "isee_vlf_${STATION}_[0-9]+_v[0-9]+\\.cdf" "$listing" | sort -u | tail -n "$MAX_FILES")
 [[ "${#files[@]}" -gt 0 ]] || { echo "No CDF files found at $ARCHIVE_URL" >&2; exit 2; }
 
 for filename in "${files[@]}"; do
   url="${ARCHIVE_URL}${filename}"
-  if rg -Fq ",$url," "$MANIFEST"; then
+  if grep -Fq ",$url," "$MANIFEST"; then
     echo "manifest exists: $filename"
     continue
   fi
