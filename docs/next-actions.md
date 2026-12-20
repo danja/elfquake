@@ -19,8 +19,8 @@ than the rest: C2 retired three numbers this project had written up as results.
 
 **Done:** A1, A2 (2026-08-27), A5 (2026-08-27, route closed), C2 (2026-09-04).
 **Blocked:** B3, by the same dead host as A5.
-**Done:** A3 machinery (2026-12-20, [log item 118](findings-log.md)); C4 first encoder (items 116–117); C1 ETAS (item 119); B1 residualization (item 120); B2 natural-noise proxies (item 122; path-specific B2 needs a transmitter receiver); C5 pre-registration and C3 (item 123).
-**Open and untried:** A4, B4.
+**Done:** A3 machinery (2026-12-20, [log item 118](findings-log.md)); C4 first encoder (items 116–117); C1 ETAS (item 119); B1 residualization (item 120); B2 natural-noise proxies (item 122; path-specific B2 needs a transmitter receiver); C5 pre-registration and C3 (item 123); A4 point-process scoring, exploratory (item 124).
+**Open and untried:** B4 (needs a second receiver; outside this repository).
 
 ### A. Buy evidence without waiting
 
@@ -75,6 +75,7 @@ against the same circular-shift null. Caveat: the base-rate problem returns in a
 new costume as "predict the per-cell mean", so it needs its own stratified
 control before any number is read.
 
+**A4. Done, exploratory, 2026-12-20 ([Point-Process Scoring](point-process.md), item 124).**
 **A4. Score as a point process rather than as a window classifier.** Model a
 conditional intensity over time and space and evaluate by held-out log-likelihood
 over events. The unit of evidence becomes the *event* — 13 in the week held out

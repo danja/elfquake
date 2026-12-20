@@ -169,6 +169,10 @@ and B2 ionosphere observables. Build the B2 input first with
 `build-vlf-ionosphere-cumiana`; `scripts/weekly-evaluation.sh` does all of it.
 For daily B2 features, the nulls are degenerate before about 30 days of era.
 
+**Event-level score (A4, exploratory).** `evaluate-point-process` gives the
+held-out log-likelihood gain per event over ETAS with hour modulation. Always
+pass `--holdout-end 2027-01-15T00:00:00Z` until the registered test has run.
+
 **Pre-registered test (`docs/pre-registration.md`).** Do not score labelled
 `era_4` anchors from 2027-01-15 onward except through
 `scripts/run-preregistered-test.sh`, and not before 2027-02-16. Never edit that

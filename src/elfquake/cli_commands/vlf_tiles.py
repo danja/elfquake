@@ -80,6 +80,21 @@ def register_vlf_tile_commands(subparsers: _SubParsersAction) -> None:
                        help="hour harmonics only, or hour plus Kp, Dst and F10.7")
     count.set_defaults(func=_evaluate_count)
 
+    pp = subparsers.add_parser("evaluate-point-process",
+                               help="A4: event-level log-likelihood gain of VLF over modulated ETAS")
+    pp.add_argument("--labeled", type=Path, required=True)
+    pp.add_argument("--events", type=Path, required=True)
+    pp.add_argument("--era-start", required=True)
+    pp.add_argument("--holdout-start", default="")
+    pp.add_argument("--holdout-end", default="")
+    pp.add_argument("--vlf-source", default="embeddings", choices=["none", "image", "embeddings", "ionosphere"])
+    pp.add_argument("--embeddings", type=Path)
+    pp.add_argument("--no-residualize", action="store_true")
+    pp.add_argument("--shifts", type=int, default=200)
+    pp.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"])
+    pp.add_argument("--out", type=Path, required=True)
+    pp.set_defaults(func=_evaluate_point_process)
+
     etas = subparsers.add_parser("check-etas-catalog")
     etas.add_argument("--events", type=Path, required=True)
     etas.add_argument("--out", type=Path, required=True)
@@ -207,4 +222,25 @@ def _build_ionosphere(args: Namespace) -> int:
     ok = sum(1 for row in rows if row.get("status") == "ok")
     print(f"captures: {len(paths)}  40-s bins: {len(times)}  day-band rows: {len(rows)} ({ok} ok)")
     print(f"output: {series_path}\noutput: {daily_path}")
+    return 0
+
+
+def _evaluate_point_process(args: Namespace) -> int:
+    from elfquake.models.point_process import evaluate_point_process
+
+    report = evaluate_point_process(
+        labeled_csv=args.labeled, events_csv=args.events, out_path=args.out,
+        era_start_utc=args.era_start, holdout_start_utc=args.holdout_start,
+        holdout_end_utc=args.holdout_end, vlf_source=args.vlf_source,
+        embeddings_csv=args.embeddings, residualize=not args.no_residualize,
+        shifts=args.shifts, device=args.device,
+    )
+    print(f"events: train {report['train_events']}  held out {report['holdout_events']}"
+          f"  (holdout {report['holdout_start_utc']} to {report['holdout_end_utc']})")
+    print(f"baseline (ETAS + level + hour) held-out LL/event: {report['baseline_holdout_ll_per_event']}")
+    if "vlf_increment_nats_per_event" in report:
+        print(f"vlf increment: {report['vlf_increment_nats_per_event']} nats/event")
+        print(f"null any-offset: {report['vlf_null_any_offset']}")
+        print(f"null day-aligned: {report['vlf_null_day_aligned']}")
+    print(f"output: {args.out}")
     return 0

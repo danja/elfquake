@@ -106,6 +106,7 @@ nav:
       - ETAS baseline: etas-baseline.md
       - VLF ionosphere observables: vlf-ionosphere-observables.md
       - Pre-registration: pre-registration.md
+      - Point-process scoring: point-process.md
       - Modeling strategy: modeling-strategy.md
       - Model interface shape: model-interface-shape.md
       - Model comparison: model-comparison.md

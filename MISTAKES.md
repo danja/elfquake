@@ -362,3 +362,19 @@ serves current images only, so a capture that is not kept is gone for good.
 copy `data/raw` to a second disk every night, and the "after each data refresh"
 checks in `docs/next-actions.md` now include the backup's age. More
 generally: for every source that cannot be re-fetched, name the second copy.
+
+## 2026-12-20 — Point-process gain reported on zero held-out events
+
+**What happened.** The first `evaluate-point-process` run printed `+1.57`
+nats/event and p ≈ 0.03 against the day-aligned null, with "held out 0" on the
+line above it.
+
+**Root cause.** `--holdout-end 2027-01-15` set the record end in the future, so
+the 80% split fell after the last data. The per-event gain divided by
+`max(1, n)`, which silently turned an empty holdout into a number.
+
+**Prevention.** The record now ends at the last labelled target window, and an
+empty training or held-out side raises an error. When adding a per-event or
+per-transition score, refuse a zero denominator rather than guard it, and read
+the evidence line before the score.
+

@@ -519,6 +519,18 @@ onward are the detailed findings record.
 
     **C3 is satisfied by construction:** the claim rests on a ridge Poisson GLM over at most 8 VLF features, and the transformer only supplies representations.
 
+124. **A4: event-level scoring, VLF adds nothing on 15 held-out events, 2026-12-20.** [Point-Process Scoring](point-process.md), `evaluate-point-process`. The model:
+    * frozen ETAS;
+    * background modulated by `exp(theta . w(t))` on 30-minute bins;
+    * baseline `w` = level plus two hour harmonics, so that diurnal detection is not credited to VLF;
+    * fitted on training-era events, scored by held-out log-likelihood gain per event, with both circular-shift nulls refitting each time.
+
+    On `era_4` (67 training events, 15 held out), residualized embeddings gave `−0.029` nats/event (any-offset p 0.51, day-aligned 0.57). Ionosphere observables gave `−0.298` (p 0.99). A planted modulation (`theta = 0.6`) is recovered within 0.06, and gives positive held-out gain (`tests/test_point_process.py`).
+
+    The first run reported `+1.57` nats/event on **zero** held-out events. `--holdout-end` in the future put the 80% split past the data, and the gain was divided by `max(1, 0)`. The record now ends at the last labelled target window, and an empty side raises.
+
+    Exploratory, the tenth variant beside the registered test. The weekly job records it (`pp_*` columns) with `--holdout-end 2027-01-15`.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside

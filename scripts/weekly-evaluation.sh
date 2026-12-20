@@ -37,6 +37,18 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src "$PYTHON_BIN" -m elfquake.cli build-vlf
 ERA_START="$ERA_START" DATA_END="${DATA_END:-2027-01-15T00:00:00Z}" IONOSPHERE="data/derived/vlf_ionosphere/cumiana_$ERA.daily.csv" \
   ./scripts/evaluate-italy-count-target.sh
 
+# A4 (log item 124), exploratory: event-level log-likelihood gain, blind to the
+# pre-registered test window. Remove the old result so a failure cannot be
+# read as this week's line.
+rm -f data/derived/models/point_process/embeddings_residual.json
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src "$PYTHON_BIN" -m elfquake.cli evaluate-point-process \
+  --labeled data/derived/multimodal/all_italy.spatial_vlf_image_windows.h1m15.labeled.csv \
+  --events data/derived/ingv/m15/events_italy_m15.current.normalized.csv \
+  --era-start "$ERA_START" --holdout-end "${DATA_END:-2027-01-15T00:00:00Z}" \
+  --vlf-source embeddings \
+  --embeddings data/derived/models/vlf_tile_mae/cumiana_era_4_isee_mos_rope.embeddings.csv \
+  --out data/derived/models/point_process/embeddings_residual.json || true
+
 ERA_START="$ERA_START" SUMMARY="$SUMMARY" STAMP="$STAMP" "$PYTHON_BIN" - <<'PYEOF'
 import json, os
 from datetime import datetime, timezone
@@ -62,6 +74,8 @@ raw = load(count_dir / "count_target.clustering_etas.embeddings.json")
 res = load(count_dir / "count_target.clustering_etas.embeddings_residual.json")
 iono_path = count_dir / "count_target.clustering_etas.ionosphere.json"
 iono = load(iono_path) if iono_path.exists() else None
+pp_path = models / "point_process" / "embeddings_residual.json"
+pp = load(pp_path) if pp_path.exists() else None
 evidence = raw["evidence"]
 era_days = (datetime.now(timezone.utc) - datetime.strptime(era_start, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)).days
 
@@ -86,6 +100,9 @@ row = {
     "p_any_residual": p(res, "vlf_null_any_offset"),
     "p_day_residual": p(res, "vlf_null_day_aligned"),
     "vlf_incr_iono": iono["vlf_increment"] if iono else "",
+    "pp_holdout_events": pp["holdout_events"] if pp else "",
+    "pp_incr_nats_per_event": pp.get("vlf_increment_nats_per_event", "") if pp else "",
+    "pp_p_any": pp["vlf_null_any_offset"].get("fraction_at_or_above_real", "") if pp else "",
     "day_shifts": res["vlf_null_day_aligned"].get("shifts", 0),
 }
 header = "\t".join(row)
