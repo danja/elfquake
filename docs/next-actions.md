@@ -19,7 +19,8 @@ than the rest: C2 retired three numbers this project had written up as results.
 
 **Done:** A1, A2 (2026-08-27), A5 (2026-08-27, route closed), C2 (2026-09-04).
 **Blocked:** B3, by the same dead host as A5.
-**Open and untried:** A3, A4, B1, B2, B4, C1, C3, C4, C5.
+**Done:** A3 machinery (2026-12-20, [log item 118](findings-log.md)); C4 first encoder (items 116–117).
+**Open and untried:** A4, B1, B2, B4, C1, C3, C5.
 
 ### A. Buy evidence without waiting
 
@@ -223,7 +224,12 @@ of evidence and are the way to shorten this.
 5. **Japan:** `ergsc.isee.nagoya-u.ac.jp` has refused connections since at least
    2026-12-20, so the unit fails on every run. Nothing to fix locally. The 2,954
    CDF files already pulled remain usable for pretraining (research-use only).
-6. **Re-run the fixed-cell evaluation through the
+6. **Re-run `./scripts/evaluate-italy-count-target.sh` weekly.** First run
+   ([log item 118](findings-log.md)): 20 held-out count changes, and the
+   embedding increment over clustering plus hour is `+0.0097`, not significant.
+   The day-aligned null cannot reject anything until `era_4` is about 20 days old
+   (around 2026-12-31). That is the first date a re-read means anything.
+7. **Re-run the fixed-cell evaluation through the
    `elfquake-fixed-cell-evaluation` skill when `era_4` reaches held-out
    transitions in the low hundreds** — and not before.
 
@@ -307,6 +313,10 @@ that stopped being written ([log item 111](findings-log.md)).
   ([Astronomy Alignment](astronomy-alignment.md)).
 * **Do not pool capture eras** for anything derived from Cumiana pixel colour.
 * **Time-based validation only.** Training data must precede validation data.
+* **Hour of day goes in the baseline.** The tile embeddings encode it, and it
+  was two-thirds of the first apparent VLF gain on counts
+  ([log item 118](findings-log.md)). A VLF claim must also clear the
+  day-aligned null, which needs about 20 days of record to be able to reject.
 
 ## Held open, no action available
 

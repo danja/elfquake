@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Count-target (A3) evaluation on the 1-day / M>=1.5 fixed-cell table.
+# Prints the evidence counts before any score. See docs/count-target.md.
+set -euo pipefail
+
+PYTHON_BIN="${PYTHON_BIN:-.venv/bin/python}"
+LABELED="${LABELED:-data/derived/multimodal/all_italy.spatial_vlf_image_windows.h1m15.labeled.csv}"
+EVENTS="${EVENTS:-data/derived/ingv/m15/events_italy_m15.current.normalized.csv}"
+ERA_START="${ERA_START:-2026-12-12T17:45:00Z}"
+EMBEDDINGS="${EMBEDDINGS:-data/derived/models/vlf_tile_mae/cumiana_era_4_isee_mos_rope.embeddings.csv}"
+OUT_DIR="${OUT_DIR:-data/derived/models/count_target}"
+SHIFTS="${SHIFTS:-200}"
+
+mkdir -p "$OUT_DIR"
+for source in none image embeddings; do
+  if [[ "$source" == "embeddings" && ! -f "$EMBEDDINGS" ]]; then
+    echo "skipping embeddings: $EMBEDDINGS missing (run scripts/run-vlf-tile-pretraining.sh)" >&2
+    continue
+  fi
+  echo "== vlf source: $source"
+  PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src "$PYTHON_BIN" -m elfquake.cli evaluate-count-target \
+    --labeled "$LABELED" --events "$EVENTS" --era-start "$ERA_START" \
+    --vlf-source "$source" --embeddings "$EMBEDDINGS" --shifts "$SHIFTS" \
+    --out "$OUT_DIR/count_target.$source.json"
+done

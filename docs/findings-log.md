@@ -454,6 +454,18 @@ onward are the detailed findings record.
 
     **Decision.** The exported embeddings are now frequency-row pooled (`vlf_tile_emb_0000`…`1023`). The encoder now passes both readiness checks (reconstruction against the best cheap fill, per-station probe against the spectrum). It is a candidate input for a small downstream model once `era_4` has held-out transitions in the low hundreds. With 1,024 dimensions against tens of transitions, that model needs strong reduction first (C3): PCA or band selection fitted on training data only.
 
+118. **A3 count target, first run on `era_4`, 2026-12-20. No evidence. The machinery works, and the first apparent VLF gain was mostly hour of day.** New `evaluate-count-target` ([Count Target](count-target.md)): nested Poisson models (`cell_mean` → `clustering`, which adds recent cell counts and hour of day → `clustering_vlf`), with the VLF increment tested against an any-offset circular shift and a day-aligned shift. 1-day / `M≥1.5`, `ERA_START=2026-12-12T17:45:00Z`, 275 anchors, 19 cells.
+
+    **(a) Evidence.** Held out: **20 count changes**, 10 label flips, 20 events in 8 cells. The count target doubles the evidence unit, as A3 predicted. Full record: 99 count changes against 48 flips.
+
+    **(b) Clustering is real.** Recent cell counts plus hour of day cut held-out deviance from `0.711` (`cell_mean`) to `0.580`. Hour alone is worth part of that, which is unexpected for a 24-hour count window and is not yet explained.
+
+    **(c) Summary image features fail.** Deviance rises to about 14, even with clipping. In the held-out days the sferic-driven features (vertical streaks, high-intensity ratios) sit 3–9 SD above their training values: a stormier stretch of weather, which a Poisson model extrapolates exponentially. `vlf_image_feature_count` (bookkeeping, item 110) is now excluded.
+
+    **(d) Tile embeddings: small, consistent, not significant.** With 8 PCA components of the item-117 embeddings, the increment without the hour control was `+0.027`, above all 100 any-offset shifts. With hour in the baseline it falls to **`+0.0097`**: two-thirds of the apparent gain was diurnal. Across five encoder seeds the increment is `0.007`–`0.010`. The fraction of any-offset nulls at or above it is `0.000`–`0.055`. The day-aligned null has only 5 shifts in 8 days, so its smallest attainable p-value is `0.17`, and it cannot reject. **This is not evidence of VLF value.** It is a number to re-read once `era_4` passes about 20 days and the day-aligned null can say something.
+
+    **Decision.** A3 is the scoring path for the fixed-cell design from now on, and binary flips remain a secondary report. The reading rule is in [Count Target](count-target.md): print the evidence first, clear both nulls, check several encoder seeds, and keep hour of day in the baseline.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside

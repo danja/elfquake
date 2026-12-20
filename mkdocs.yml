@@ -102,6 +102,7 @@ nav:
       - Within-cell null control: shift-control.md
       - Model candidates: model-candidates.md
       - VLF tile pretraining: vlf-tile-pretraining.md
+      - Count target: count-target.md
       - Modeling strategy: modeling-strategy.md
       - Model interface shape: model-interface-shape.md
       - Model comparison: model-comparison.md

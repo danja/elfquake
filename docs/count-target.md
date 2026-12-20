@@ -1,0 +1,47 @@
+# Count Target (Option A3)
+
+Reproduce with `./scripts/evaluate-italy-count-target.sh`. Code:
+`src/elfquake/models/count_target.py`.
+
+## Why counts
+
+Under the binary fixed-cell target a row carries evidence only when its cell's
+label flips ([Target Design](target-design.md)). A count target scores the
+number of `M≥1.5` events in each cell's 1-day horizon, so the evidence unit
+becomes the **count change**. On `era_4` at 2026-12-20, held out: 20 count
+changes against 10 label flips, from 20 events in 8 cells. That doubles the
+evidence, but it is still tiny.
+
+## Models
+
+Nested Poisson models, scored by mean Poisson deviance on held-out rows:
+
+| Model | Terms |
+| --- | --- |
+| `cell_mean` | Each cell's training mean. The base-rate control |
+| `clustering` | `cell_mean` offset + log counts in the cell over the past 1, 7 and 30 days + controls (hour of day by default) |
+| `clustering_vlf` | `clustering` + VLF features (summary image features, or PCA of tile embeddings) |
+
+A training row is kept only if its target window ends at or before the first
+held-out anchor. Standardized features are clipped to ±5.
+
+## Nulls
+
+The **VLF increment** is `clustering` deviance minus `clustering_vlf` deviance.
+It is compared against two nulls, both of which shift only the VLF series:
+
+* **any offset:** circular shift by at least 10% of the record, 200 draws;
+* **day-aligned:** shifts by whole days only, so each anchor keeps VLF from the
+  same time of day. A diurnal artifact survives this null; a precursor does not.
+  A record of D days allows D−1 shifts, so the smallest p-value is 1/D.
+  **Below about 20 days this null cannot reject anything.**
+
+## Reading a result
+
+1. Print the evidence block first.
+2. The increment must clear **both** nulls, and do so for embeddings from
+   several encoder seeds.
+3. Hour of day belongs in the baseline. On the first run it accounted for
+   two-thirds of the apparent VLF gain ([log item 118](findings-log.md)).
+4. Do not add a linear trend control by default. Extrapolated into the held-out
+   period, it degrades the baseline, and VLF then appears to rescue it.

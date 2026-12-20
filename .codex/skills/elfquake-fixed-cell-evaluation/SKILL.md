@@ -157,6 +157,18 @@ transitions: 74 before, 76 after
 A difference of more than two or three means the shift is not preserving
 structure and the control is not usable.
 
+## Count target (A3), the primary score from 2026-12-20
+
+```sh
+./scripts/evaluate-italy-count-target.sh
+```
+
+It prints held-out count changes, label flips and events before any deviance.
+A VLF claim needs the `embeddings` increment to clear both
+`vlf_null_any_offset` and `vlf_null_day_aligned`, for embeddings from several
+encoder seeds, with hour of day in the baseline. The day-aligned null cannot
+reject on fewer than about 20 days of era. See `docs/count-target.md`.
+
 ## Reading the output
 
 ```

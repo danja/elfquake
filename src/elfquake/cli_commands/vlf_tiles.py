@@ -43,6 +43,21 @@ def register_vlf_tile_commands(subparsers: _SubParsersAction) -> None:
                      help="learned absolute patch embeddings, or 2-D axial rotary (RoPE)")
     mae.set_defaults(func=_pretrain_mae)
 
+    count = subparsers.add_parser("evaluate-count-target")
+    count.add_argument("--labeled", type=Path, required=True)
+    count.add_argument("--events", type=Path, required=True)
+    count.add_argument("--out", type=Path, required=True)
+    count.add_argument("--era-start", default="")
+    count.add_argument("--train-fraction", type=float, default=0.8)
+    count.add_argument("--target-magnitude-min", type=float, default=1.5)
+    count.add_argument("--vlf-source", default="image", choices=["none", "image", "embeddings"])
+    count.add_argument("--embeddings", type=Path)
+    count.add_argument("--embedding-components", type=int, default=8)
+    count.add_argument("--shifts", type=int, default=200)
+    count.add_argument("--control", action="append", choices=["hour", "trend"],
+                       help="baseline nuisance terms; default hour")
+    count.set_defaults(func=_evaluate_count)
+
 
 def _build_cumiana(args: Namespace) -> int:
     from elfquake.features.vlf_tiles import build_cumiana_tiles
@@ -78,5 +93,30 @@ def _pretrain_mae(args: Namespace) -> int:
     )
     print(f"device: {report['device']}  position: {args.position}  tiles: {report['tiles']}")
     print(json.dumps(report["summary"], indent=2))
+    print(f"output: {args.out}")
+    return 0
+
+
+def _evaluate_count(args: Namespace) -> int:
+    from elfquake.models.count_target import evaluate_count_target
+
+    report = evaluate_count_target(
+        labeled_csv=args.labeled, events_csv=args.events, out_path=args.out,
+        era_start_utc=args.era_start, train_fraction=args.train_fraction,
+        target_magnitude_min=args.target_magnitude_min, vlf_source=args.vlf_source,
+        embeddings_csv=args.embeddings, embedding_components=args.embedding_components,
+        shifts=args.shifts, controls=tuple(args.control) if args.control else ("hour",),
+    )
+    evidence = report["evidence"]
+    print(
+        f"evidence: held-out count changes {evidence['holdout_count_changes']}, "
+        f"binary transitions {evidence['holdout_binary_transitions']}, "
+        f"events {evidence['holdout_events_in_cells']} in {evidence['holdout_cells_with_events']} cells"
+    )
+    print(f"controls: {report['controls']}  vlf: {args.vlf_source} ({len(report['vlf_features'])} features)")
+    print(f"deviance: {report['deviance']}")
+    print(f"vlf increment: {report['vlf_increment']}")
+    print(f"null any-offset: {report['vlf_null_any_offset']}")
+    print(f"null day-aligned: {report['vlf_null_day_aligned']}")
     print(f"output: {args.out}")
     return 0
