@@ -1,0 +1,19 @@
+[Unit]
+Description=ELFQuake weekly refresh, encoder pretraining and count-target evaluation
+Documentation=file:/home/danny/github/elfquake/docs/development-environment.md
+Wants=network-online.target
+After=network-online.target elfquake-backup.service
+
+[Service]
+Type=oneshot
+User=danny
+Group=danny
+WorkingDirectory=/home/danny/github/elfquake
+Environment=PYTHONPATH=/home/danny/github/elfquake/src
+Environment=PYTHONDONTWRITEBYTECODE=1
+# Keep torch/triton caches inside the repository's derived data.
+Environment=XDG_CACHE_HOME=/home/danny/github/elfquake/data/derived/cache
+EnvironmentFile=-/etc/default/elfquake
+ExecStart=/home/danny/github/elfquake/scripts/weekly-evaluation.sh
+TimeoutStartSec=2h
+Nice=10

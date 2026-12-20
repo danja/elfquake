@@ -492,6 +492,12 @@ onward are the detailed findings record.
 
     **Seed embeddings** for seeds 2–5 now live under `data/derived/models/vlf_tile_mae/seeds/`. Their earlier scratch copies were lost, which nearly reported one seed five times.
 
+121. **Weekly evaluation on a timer; the first run shows the embedding increment is unstable, 2026-12-20.** `scripts/weekly-evaluation.sh` (systemd `elfquake-weekly-evaluation.timer`, Mondays 04:30 UTC+1, after the backup) runs in order: label refresh, palette check, tile pretraining, then the count target with raw and residualized embeddings. It appends one line to `data/derived/reports/weekly/summary.tsv`. It takes 2.5 minutes.
+
+    First line, 8 days into `era_4`, 281 anchors: 24 held-out count changes, 9 label flips, 20 events; palette unchanged in the era. Cumiana tile skill `0.252`; per-station probe `0.242` against spectrum `0.085`. Count deviance: cell mean `0.730`, `clustering_etas` `0.589`. **VLF increment: raw `+0.0023`, residualized `−0.0001`**, with any-offset p `0.21` and day-aligned p `0.33` on 6 shifts.
+
+    Three hours earlier, on 6 fewer anchors and with the previous encoder, the raw increment was `+0.0124` (items 119–120). A fivefold change from one refresh to the next means the earlier figure was never stable. Read the weekly series, not any single line, and nothing before the day-aligned null has about 19 shifts (around 2026-12-31).
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside

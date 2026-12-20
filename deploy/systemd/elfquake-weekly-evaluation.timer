@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly ELFQuake evaluation (after the nightly backup)
+
+[Timer]
+OnCalendar=Mon *-*-* 04:30:00
+RandomizedDelaySec=10min
+Persistent=true
+Unit=elfquake-weekly-evaluation.service
+
+[Install]
+WantedBy=timers.target

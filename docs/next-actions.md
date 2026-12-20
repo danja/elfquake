@@ -231,11 +231,11 @@ of evidence and are the way to shorten this.
 5. **Japan:** `ergsc.isee.nagoya-u.ac.jp` has refused connections since at least
    2026-12-20, so the unit fails on every run. Nothing to fix locally. The 2,954
    CDF files already pulled remain usable for pretraining (research-use only).
-6. **Re-run `./scripts/evaluate-italy-count-target.sh` weekly.** First run
-   ([log item 118](findings-log.md)): 20 held-out count changes, and the
-   embedding increment over clustering plus hour is `+0.0097`, not significant.
-   The day-aligned null cannot reject anything until `era_4` is about 20 days old
-   (around 2026-12-31). That is the first date a re-read means anything.
+6. **Read `data/derived/reports/weekly/summary.tsv` each Monday.** The
+   `elfquake-weekly-evaluation.timer` writes it ([log item 121](findings-log.md)).
+   Read the series, not one line: the raw embedding increment went from `+0.0124`
+   to `+0.0023` across one refresh. The day-aligned null cannot reject anything
+   until `era_4` is about 20 days old (around 2026-12-31).
 7. **Re-run the fixed-cell evaluation through the
    `elfquake-fixed-cell-evaluation` skill when `era_4` reaches held-out
    transitions in the low hundreds** — and not before.

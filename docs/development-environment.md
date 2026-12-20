@@ -70,6 +70,21 @@ sudo systemctl enable --now elfquake-backup.timer
 cat "$BACKUP_DEST/elfquake-raw.last-backup"   # age of the last good copy
 ```
 
+### Weekly evaluation
+
+`scripts/weekly-evaluation.sh` runs the label refresh, the palette check, tile
+pretraining (Cumiana + Japan, RoPE) and the count-target evaluation. It then
+appends one line to `data/derived/reports/weekly/summary.tsv`, with a full log
+next to it. It warns if the palette changes inside the era, and while the
+day-aligned null is too short to reject anything.
+
+```sh
+sudo cp deploy/systemd/elfquake-weekly-evaluation.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now elfquake-weekly-evaluation.timer
+column -t -s $'\t' data/derived/reports/weekly/summary.tsv
+```
+
 ### Supervision and Logs
 ```sh
 systemctl status elfquake.service

@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Weekly refresh and evaluation, in the order the docs require:
+# labels -> palette check -> encoder pretraining -> count target.
+# Appends one tab-separated summary line per run to SUMMARY and prints it.
+# Nothing here is evidence of prediction; the line exists so that a re-read
+# happens on schedule rather than when someone remembers (log item 121).
+set -euo pipefail
+
+PYTHON_BIN="${PYTHON_BIN:-.venv/bin/python}"
+ERA="${ERA:-era_4}"
+ERA_START="${ERA_START:-2026-12-12T17:45:00Z}"
+REPORT_DIR="${REPORT_DIR:-data/derived/reports/weekly}"
+SUMMARY="${SUMMARY:-$REPORT_DIR/summary.tsv}"
+STAMP="$(date -u +%Y-%m-%dT%H-%M-%SZ)"
+LOG="$REPORT_DIR/run_$STAMP.log"
+
+mkdir -p "$REPORT_DIR"
+exec > >(tee -a "$LOG") 2>&1
+echo "weekly evaluation $STAMP  era $ERA from $ERA_START"
+
+./scripts/refresh-prospective-labels.sh
+./scripts/diagnose-vlf-palette-shift.sh
+ERA="$ERA" ERA_START="$ERA_START" SOURCES="cumiana japan" POSITION=rope \
+  ./scripts/run-vlf-tile-pretraining.sh
+ERA_START="$ERA_START" ./scripts/evaluate-italy-count-target.sh
+
+ERA_START="$ERA_START" SUMMARY="$SUMMARY" STAMP="$STAMP" "$PYTHON_BIN" - <<'PYEOF'
+import json, os
+from datetime import datetime, timezone
+from pathlib import Path
+
+era_start = os.environ["ERA_START"]
+summary = Path(os.environ["SUMMARY"])
+models = Path("data/derived/models")
+count_dir = models / "count_target"
+
+def load(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+palette = load("data/derived/reports/italy_vlf_palette_shift/report.json")
+in_era = [v for v in palette.get("palette_variants", []) if str(v.get("last_capture_utc", v.get("last_captured_at_utc", ""))) >= era_start]
+palette_flag = "ok" if len(in_era) <= 1 else f"CHANGED({len(in_era)} variants in era)"
+
+tile = load(models / "vlf_tile_mae" / "cumiana_era_4_isee_mos_rope.report.json")["summary"]
+skill = tile["skill_vs_best_cheap_by_source"].get("cumiana", {})
+probe = tile.get("diurnal_probe_by_source", {}).get("cumiana", {})
+
+raw = load(count_dir / "count_target.clustering_etas.embeddings.json")
+res = load(count_dir / "count_target.clustering_etas.embeddings_residual.json")
+evidence = raw["evidence"]
+era_days = (datetime.now(timezone.utc) - datetime.strptime(era_start, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)).days
+
+def p(report, key):
+    return report[key].get("fraction_at_or_above_real", "")
+
+row = {
+    "run_utc": os.environ["STAMP"],
+    "era_days": era_days,
+    "palette": palette_flag,
+    "anchors": raw["anchors"],
+    "holdout_count_changes": evidence["holdout_count_changes"],
+    "holdout_binary_transitions": evidence["holdout_binary_transitions"],
+    "holdout_events": evidence["holdout_events_in_cells"],
+    "tile_skill_cumiana": skill.get("mean", ""),
+    "probe_cumiana_freq_row": probe.get("freq_row_embedding_r2", {}).get("mean", ""),
+    "probe_cumiana_spectrum": probe.get("tile_spectrum_r2", {}).get("mean", ""),
+    "dev_cell_mean": raw["deviance"]["cell_mean"],
+    "dev_baseline": raw["deviance"]["clustering_etas"],
+    "vlf_incr_raw": raw["vlf_increment"],
+    "vlf_incr_residual": res["vlf_increment"],
+    "p_any_residual": p(res, "vlf_null_any_offset"),
+    "p_day_residual": p(res, "vlf_null_day_aligned"),
+    "day_shifts": res["vlf_null_day_aligned"].get("shifts", 0),
+}
+new = not summary.exists()
+with summary.open("a", encoding="utf-8") as handle:
+    if new:
+        handle.write("\t".join(row) + "\n")
+    handle.write("\t".join(str(v) for v in row.values()) + "\n")
+print("summary:", json.dumps(row))
+if palette_flag != "ok":
+    print("WARNING: palette changed inside the era; start a new era before reading any VLF result")
+if row["day_shifts"] < 19:
+    print(f"note: day-aligned null has {row['day_shifts']} shifts; it cannot reject below about 19")
+PYEOF

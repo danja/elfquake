@@ -49,3 +49,4 @@ data/derived/**/*.nc
 data/derived/**/*.parquet
 !data/derived/**/manifests/
 !data/derived/**/manifests/*.csv
+data/derived/cache/
