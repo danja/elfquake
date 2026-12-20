@@ -31,7 +31,10 @@ print((s + 0.8 * (datetime.now(timezone.utc) - s)).strftime('%Y-%m-%dT%H:%M:%SZ'
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src "$PYTHON_BIN" -m elfquake.cli build-vlf-ionosphere-cumiana \
   --image-root data/raw/vlf/cumiana/captures --era-start "$ERA_START" \
   --reference-end "$REFERENCE_END" --out-prefix "data/derived/vlf_ionosphere/cumiana_$ERA"
-ERA_START="$ERA_START" IONOSPHERE="data/derived/vlf_ionosphere/cumiana_$ERA.daily.csv" \
+# Blind to the pre-registered test window (docs/pre-registration.md): labelled
+# anchors from 2027-01-15 on are never scored here. The ionosphere templates
+# above use no labels.
+ERA_START="$ERA_START" DATA_END="${DATA_END:-2027-01-15T00:00:00Z}" IONOSPHERE="data/derived/vlf_ionosphere/cumiana_$ERA.daily.csv" \
   ./scripts/evaluate-italy-count-target.sh
 
 ERA_START="$ERA_START" SUMMARY="$SUMMARY" STAMP="$STAMP" "$PYTHON_BIN" - <<'PYEOF'

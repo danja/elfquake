@@ -19,8 +19,8 @@ than the rest: C2 retired three numbers this project had written up as results.
 
 **Done:** A1, A2 (2026-08-27), A5 (2026-08-27, route closed), C2 (2026-09-04).
 **Blocked:** B3, by the same dead host as A5.
-**Done:** A3 machinery (2026-12-20, [log item 118](findings-log.md)); C4 first encoder (items 116–117); C1 ETAS (item 119); B1 residualization (item 120); B2 natural-noise proxies (item 122; path-specific B2 needs a transmitter receiver).
-**Open and untried:** A4, B4, C3, C5.
+**Done:** A3 machinery (2026-12-20, [log item 118](findings-log.md)); C4 first encoder (items 116–117); C1 ETAS (item 119); B1 residualization (item 120); B2 natural-noise proxies (item 122; path-specific B2 needs a transmitter receiver); C5 pre-registration and C3 (item 123).
+**Open and untried:** A4, B4.
 
 ### A. Buy evidence without waiting
 
@@ -155,6 +155,7 @@ percentile of that spread ([log item 112](findings-log.md)). **A single-seed
 transformer score on this data is not a result**, and two of the three had been
 written up as though it were.
 
+**C3. Satisfied (item 123):** the registered claim uses a ridge Poisson GLM head.
 **C3. Shrink the model that makes the claim.** At tens of transitions a
 transformer cannot be justified on evidence. A logistic model or gradient-boosted
 trees over a handful of B1 and B2 features would score no worse and would fail
@@ -167,6 +168,9 @@ contrastive matching across time, uses the entire record regardless of event
 supply. Caveat: representation quality cannot be checked without labels, so this
 improves the odds without producing a result.
 
+**C5. Done 2026-12-20: [Pre-registration](pre-registration.md), log item 123.**
+Run `scripts/run-preregistered-test.sh` on or after 2027-02-16 and report the
+verdict as it comes out.
 **C5. Pre-register before the transitions accrue.** There will be one first look
 at a low-hundreds transition count, and every design, threshold and ablation
 choice made after seeing it spends the claim. Write the design, metric, null and

@@ -82,10 +82,20 @@ def evaluate_count_target(
     etas_device: str = "auto",
     residualize: bool = False,
     residual_drivers: str = "all",
+    holdout_start_utc: str = "",
+    holdout_end_utc: str = "",
 ) -> dict[str, object]:
+    """Fit on early anchors, score on later ones.
+
+    By default the last `1 - train_fraction` of anchors are held out. With
+    `holdout_start_utc` (and optionally `holdout_end_utc`), anchors in
+    [start, end) are held out and anchors at or after the end are dropped
+    entirely: the fixed split used by the pre-registered test.
+    """
     rows = [
         row for row in _read_csv(labeled_csv)
         if row.get("target_status") == "labeled" and row["window_start_utc"] >= era_start_utc
+        and (not holdout_end_utc or row["target_start_utc"] < holdout_end_utc)
     ]
     if not rows:
         raise ValueError(f"no labeled rows at or after {era_start_utc or 'start of record'}")
@@ -106,7 +116,12 @@ def evaluate_count_target(
             float(row["target_cell_degrees"]),
         )
 
-    cut = int(len(anchors) * train_fraction)
+    if holdout_start_utc:
+        cut = bisect_left(anchors, holdout_start_utc)
+        if cut >= len(anchors):
+            raise ValueError(f"no labeled anchors at or after {holdout_start_utc}")
+    else:
+        cut = int(len(anchors) * train_fraction)
     holdout_start = anchors[cut]
     train_anchor = np.array([target_end[i] <= holdout_start for i in range(len(anchors))])
     train_anchor[cut:] = False
@@ -191,6 +206,8 @@ def evaluate_count_target(
         "train_anchors": int(train_anchor.sum()),
         "holdout_anchors": int(holdout_anchor.sum()),
         "evidence": evidence,
+        "split": {"holdout_start_utc": holdout_start, "holdout_end_utc": holdout_end_utc,
+                  "train_anchors": int(train_anchor.sum()), "holdout_anchors": int(holdout_anchor.sum())},
         "vlf_source": vlf_source,
         "vlf_features": vlf_names,
         "vlf_residualized": residual_report,

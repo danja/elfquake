@@ -506,6 +506,19 @@ onward are the detailed findings record.
 
     **Route to path-specific B2:** a receiver above 15 kHz with transmitter amplitude and phase logging, for example from a Cumiana or other Italian operator who logs ICV (20.27 kHz), GQD (19.6 kHz) or NSY (45.9 kHz), or a public narrowband archive.
 
+123. **C5: the `era_4` VLF test is pre-registered, with an unseen test window, 2026-12-20.** [Pre-registration](pre-registration.md), tag `prereg-era4-v1`. The design:
+    * **Split:** train on `era_4` to 2027-01-15, test 2027-01-15 to 2027-02-14, run on or after 2027-02-16.
+    * **Feature and baseline:** residualized RoPE tile embeddings over `clustering_etas`.
+    * **Nulls:** both, with 1,000 any-offset draws.
+    * **Decision rule:** pass only if the increment is above 0, both null p values are at most 0.05, and at least 4 of 5 seeds are positive.
+    * **Void** on a palette change, fewer than 50 held-out count changes, or fewer than 19 day-aligned shifts.
+
+    The nine VLF configurations already scored on `era_4` are listed there. All of their held-out days fall inside the registered training period.
+
+    `scripts/run-preregistered-test.sh` holds every setting, refuses to run early, and records any code diff since the tag. A dry run on 2026-12-18 to 12-20 returned VOID, as it should with 30 count changes. The weekly job now drops labelled anchors from 2027-01-15 on, so it cannot see the test window. To support this, `evaluate-count-target` gained `--holdout-start`/`--holdout-end`, and `pretrain-vlf-tile-mae` gained `--train-end`.
+
+    **C3 is satisfied by construction:** the claim rests on a ridge Poisson GLM over at most 8 VLF features, and the transformer only supplies representations.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside

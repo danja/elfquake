@@ -10,6 +10,9 @@ ERA_START="${ERA_START:-2026-12-12T17:45:00Z}"
 EMBEDDINGS="${EMBEDDINGS:-data/derived/models/vlf_tile_mae/cumiana_era_4_isee_mos_rope.embeddings.csv}"
 OUT_DIR="${OUT_DIR:-data/derived/models/count_target}"
 SHIFTS="${SHIFTS:-200}"
+# DATA_END: drop anchors at or after this UTC time (keeps the pre-registered
+# test window unseen; see docs/pre-registration.md).
+DATA_END="${DATA_END:-}"
 IONOSPHERE="${IONOSPHERE:-data/derived/vlf_ionosphere/cumiana_era_4.daily.csv}"
 BASELINE="${BASELINE:-clustering_etas}"   # clustering, etas, or clustering_etas (log item 119)
 
@@ -20,7 +23,8 @@ run_one() {
   PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src "$PYTHON_BIN" -m elfquake.cli evaluate-count-target \
     --labeled "$LABELED" --events "$EVENTS" --era-start "$ERA_START" \
     --vlf-source "$source" --embeddings "$EMBEDDINGS" --shifts "$SHIFTS" \
-    --baseline "$BASELINE" --out "$OUT_DIR/count_target.$BASELINE.$tag.json" "$@"
+    --baseline "$BASELINE" --out "$OUT_DIR/count_target.$BASELINE.$tag.json" \
+    ${DATA_END:+--holdout-end "$DATA_END"} "$@"
 }
 
 run_one none none

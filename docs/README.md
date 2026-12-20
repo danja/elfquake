@@ -36,6 +36,7 @@ Use this as the master directory map for the `docs/` folder. Prefer updating an 
 *   **[VLF Tile Pretraining](vlf-tile-pretraining.md)**: Label-free GPU encoder on Cumiana and ISEE spectrogram tiles; learned vs RoPE positions.
 *   **[Count Target](count-target.md)**: 1-day count scoring, nested Poisson baselines, B1 driver residualization, and the two VLF nulls.
 *   **[ETAS Baseline](etas-baseline.md)**: Space-time ETAS fit and its catalog-only validation against cell rates.
+*   **[Pre-registration](pre-registration.md)**: The fixed design, test window (2027-01-15 to 02-14) and decision rule for the `era_4` VLF test.
 *   **[VLF Ionosphere Observables](vlf-ionosphere-observables.md)**: B2: why no transmitter path exists in the record, and the natural-noise dawn/dusk and night-level proxies used instead.
 
 ---

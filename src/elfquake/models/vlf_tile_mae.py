@@ -47,6 +47,7 @@ def pretrain_vlf_tile_mae(
     checkpoint_out: Path | None = None,
     embeddings_out: Path | None = None,
     train_fraction: float = 0.8,
+    train_end_utc: str = "",
     mask_ratio: float = 0.6,
     epochs: int = 40,
     batch_size: int = 64,
@@ -63,7 +64,7 @@ def pretrain_vlf_tile_mae(
     seeds = seeds or [42]
     run_device = select_device(device)
     tiles, index = _load_all(tile_prefixes)
-    train_ids, holdout_ids = _time_split(index, train_fraction)
+    train_ids, holdout_ids = _time_split(index, train_fraction, train_end_utc)
     if len(train_ids) < 8 or len(holdout_ids) < 2:
         raise ValueError(
             f"too few tiles for a split: {len(train_ids)} train, {len(holdout_ids)} held out"
@@ -127,7 +128,7 @@ def pretrain_vlf_tile_mae(
         "tiles_by_source": _count_by_source(index, train_ids, holdout_ids),
         "normalization": stats,
         "config": {
-            "train_fraction": train_fraction, "mask_ratio": mask_ratio, "epochs": epochs,
+            "train_fraction": train_fraction, "train_end_utc": train_end_utc, "mask_ratio": mask_ratio, "epochs": epochs,
             "batch_size": batch_size, "learning_rate": learning_rate,
             "width": width, "depth": depth, "heads": heads, "position": position,
         },
@@ -465,8 +466,16 @@ def _load_all(prefixes: list[Path]):
     return np.concatenate(tiles, axis=0), index
 
 
-def _time_split(index, train_fraction):
-    """Per source: earliest tiles train, latest held out, no overlap in time."""
+def _time_split(index, train_fraction, train_end_utc=""):
+    """Per source: earliest tiles train, latest held out, no overlap in time.
+
+    With `train_end_utc`, the split is by date instead: tiles ending at or before
+    it train, tiles starting at or after it are held out (pre-registration).
+    """
+    if train_end_utc:
+        train = [i for i, row in enumerate(index) if row["end_utc"] <= train_end_utc]
+        holdout = [i for i, row in enumerate(index) if row["start_utc"] >= train_end_utc]
+        return np.array(train, dtype=np.int64), np.array(holdout, dtype=np.int64)
     train, holdout = [], []
     sources = sorted({row["source"] for row in index})
     for source in sources:

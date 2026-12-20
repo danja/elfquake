@@ -168,6 +168,12 @@ It scores VLF as raw embeddings, residualized embeddings (B1; quote this one)
 and B2 ionosphere observables. Build the B2 input first with
 `build-vlf-ionosphere-cumiana`; `scripts/weekly-evaluation.sh` does all of it.
 For daily B2 features, the nulls are degenerate before about 30 days of era.
+
+**Pre-registered test (`docs/pre-registration.md`).** Do not score labelled
+`era_4` anchors from 2027-01-15 onward except through
+`scripts/run-preregistered-test.sh`, and not before 2027-02-16. Never edit that
+script's settings. A dry run (`DRY_RUN=1`, moved dates) writes to
+`preregistered_dry_run/` and must never be quoted.
 A VLF claim needs the `embeddings` increment to clear both
 `vlf_null_any_offset` and `vlf_null_day_aligned`, for embeddings from several
 encoder seeds, with hour of day in the baseline. The day-aligned null cannot

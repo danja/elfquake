@@ -40,6 +40,7 @@ def register_vlf_tile_commands(subparsers: _SubParsersAction) -> None:
     mae.add_argument("--checkpoint-out", type=Path)
     mae.add_argument("--embeddings-out", type=Path)
     mae.add_argument("--train-fraction", type=float, default=0.8)
+    mae.add_argument("--train-end", default="", help="UTC; split by date instead of fraction")
     mae.add_argument("--mask-ratio", type=float, default=0.6)
     mae.add_argument("--epochs", type=int, default=40)
     mae.add_argument("--batch-size", type=int, default=64)
@@ -71,6 +72,8 @@ def register_vlf_tile_commands(subparsers: _SubParsersAction) -> None:
                        help="what VLF must add to: recent counts, ETAS alone, or recent counts + ETAS")
     count.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"],
                        help="device for the ETAS fit")
+    count.add_argument("--holdout-start", default="", help="UTC; fixed split instead of --train-fraction")
+    count.add_argument("--holdout-end", default="", help="UTC; anchors at or after it are dropped")
     count.add_argument("--residualize", action="store_true",
                        help="B1: replace VLF features with residuals after fitting hour and space weather")
     count.add_argument("--residual-drivers", default="all", choices=["hour", "all"],
@@ -118,6 +121,7 @@ def _pretrain_mae(args: Namespace) -> int:
     report = pretrain_vlf_tile_mae(
         tile_prefixes=args.tiles, out_path=args.out, checkpoint_out=args.checkpoint_out,
         embeddings_out=args.embeddings_out, train_fraction=args.train_fraction,
+        train_end_utc=args.train_end,
         mask_ratio=args.mask_ratio, epochs=args.epochs, batch_size=args.batch_size,
         learning_rate=args.learning_rate, width=args.width, depth=args.depth,
         heads=args.heads, seeds=args.seed, device=args.device, position=args.position,
@@ -139,6 +143,7 @@ def _evaluate_count(args: Namespace) -> int:
         shifts=args.shifts, controls=tuple(args.control) if args.control else ("hour",),
         baseline=args.baseline, etas_device=args.device, residualize=args.residualize,
         residual_drivers=args.residual_drivers,
+        holdout_start_utc=args.holdout_start, holdout_end_utc=args.holdout_end,
     )
     evidence = report["evidence"]
     print(

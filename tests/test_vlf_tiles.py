@@ -161,6 +161,20 @@ class TileMaeTests(unittest.TestCase):
             self.assertEqual(report["config"]["position"], "rope")
             self.assertIsNotNone(report["runs"][0]["holdout"]["model_mse"])
 
+class TimeSplitByDateTest(unittest.TestCase):
+    def test_train_end_splits_by_date_without_overlap(self) -> None:
+        from elfquake.models.vlf_tile_mae import _time_split
+
+        index = [
+            {"source": "a", "start_utc": "2027-01-14T23:00:00Z", "end_utc": "2027-01-14T23:40:00Z"},
+            {"source": "a", "start_utc": "2027-01-14T23:40:00Z", "end_utc": "2027-01-15T00:20:00Z"},
+            {"source": "a", "start_utc": "2027-01-15T00:20:00Z", "end_utc": "2027-01-15T01:00:00Z"},
+        ]
+        train, holdout = _time_split(index, 0.8, "2027-01-15T00:00:00Z")
+        self.assertEqual(train.tolist(), [0])
+        self.assertEqual(holdout.tolist(), [2])  # the straddling tile is in neither
+
+
 
 if __name__ == "__main__":
     unittest.main()
