@@ -498,6 +498,14 @@ onward are the detailed findings record.
 
     Three hours earlier, on 6 fewer anchors and with the previous encoder, the raw increment was `+0.0124` (items 119–120). A fivefold change from one refresh to the next means the earlier figure was never stable. Read the weekly series, not any single line, and nothing before the day-aligned null has about 19 shifts (around 2026-12-31).
 
+122. **B2: the Cumiana record has no transmitter path; natural-noise proxies show nothing yet, 2026-12-20.** The published VLF-precursor observables need a named transmitter-to-receiver path. The Cumiana 1–15 kHz panel has none. MSK transmitters are above 15 kHz. Alpha 11.905 and 12.649 kHz show no excess over the local background, and 14.881 kHz is off the panel. The other vlf.it images are ELF, geophone and Schumann monitors. **Path-specific B2 cannot be done with data the project holds.**
+
+    What was built instead is in [VLF Ionosphere Observables](vlf-ionosphere-observables.md) (`build-vlf-ionosphere-cumiana`, `--vlf-source ionosphere`). The same quantities are measured on the natural background in the 5.5–9 and 9–14 kHz bands: dawn and dusk shift against a template of reference days, night level, and night fluctuation. The panel time scale is 40.0 s per column, from tick lines 180 px apart. A half-level crossing was tried first and failed: the night level is not a plateau, and the crossings landed at the ±3 h window edges.
+
+    Over 8 days of `era_4`, the shifts scatter by 25–46 min and the two bands agree at r ≈ 0.5. That scatter is as large as the published effects. Night fluctuation is noise (r = 0.12). Night level agrees across bands (r = 0.95) and fell about 10 dB in a week, tracking F10.7 (+0.67) and elapsed time (−0.65) about equally. Count-target increment over `clustering_etas`: `+0.0012`. The nulls are degenerate for a feature with about 7 distinct daily values: shifted copies wreck the fit (null means −0.34 and −0.77), so "beating" them means nothing. Residualizing overfits (held-out driver R² −6 to −24). The weekly job now records `vlf_incr_iono`. Read it after a month of one era.
+
+    **Route to path-specific B2:** a receiver above 15 kHz with transmitter amplitude and phase logging, for example from a Cumiana or other Italian operator who logs ICV (20.27 kHz), GQD (19.6 kHz) or NSY (45.9 kHz), or a public narrowband archive.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside

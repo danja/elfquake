@@ -54,6 +54,14 @@ a short record, space-weather indices mostly drift, so this also removes any slo
 VLF trend. A slow precursor and a space-weather effect cannot be separated until
 the record is long enough for the indices to vary on their own.
 
+## B2: ionosphere observables
+
+`--vlf-source ionosphere --embeddings <daily.csv>` uses the per-day
+natural-noise dawn/dusk shifts, night level and night fluctuation from
+[VLF Ionosphere Observables](vlf-ionosphere-observables.md). A day becomes
+available only once its dusk window has closed. With fewer than about 30 days,
+the nulls tell you nothing about these features. See that page.
+
 ## Reading a result
 
 1. Print the evidence block first.

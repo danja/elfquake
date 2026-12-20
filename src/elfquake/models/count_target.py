@@ -515,6 +515,10 @@ def _vlf_features(rows, anchors, anchor_index, source, embeddings_csv, component
         if embeddings_csv is None:
             raise ValueError("vlf_source 'embeddings' needs embeddings_csv")
         return _embedding_features(anchors, embeddings_csv, components, train_anchor)
+    if source == "ionosphere":
+        if embeddings_csv is None:
+            raise ValueError("vlf_source 'ionosphere' needs the daily observables CSV")
+        return _ionosphere_features(anchors, embeddings_csv, train_anchor)
     raise ValueError(f"unknown vlf_source {source!r}")
 
 
@@ -537,6 +541,43 @@ def _embedding_features(anchors, embeddings_csv, components, train_anchor):
     k = min(components, vt.shape[0])
     names = [f"vlf_tile_pc{index:02d}" for index in range(k)]
     return (values - mean) @ vt[:k].T, names
+
+
+IONOSPHERE_FIELDS = ("dawn_shift_min", "dusk_shift_min", "night_level_db", "night_fluct_db")
+IONOSPHERE_READY_HOURS = 4.5  # dusk window: sunset + 3 h + 90 min of lag search
+
+
+def _ionosphere_features(anchors, daily_csv, train_anchor):
+    """B2: the latest UTC day's natural-noise observables, averaged over bands.
+
+    A day is usable only after its dusk window has closed (sunset +
+    `IONOSPHERE_READY_HOURS`), so no anchor sees a value measured after it.
+    """
+    by_day: dict[str, dict[str, list[float]]] = {}
+    ready: dict[str, str] = {}
+    for row in _read_csv(daily_csv):
+        if row.get("status") != "ok":
+            continue
+        day = row["date_utc"]
+        ready[day] = (parse_utc(row["sunset_utc"]) + timedelta(hours=IONOSPHERE_READY_HOURS)).strftime(
+            "%Y-%m-%dT%H:%M:%SZ")
+        slot = by_day.setdefault(day, {name: [] for name in IONOSPHERE_FIELDS})
+        for name in IONOSPHERE_FIELDS:
+            try:
+                slot[name].append(float(row[name]))
+            except (TypeError, ValueError):
+                pass
+    days = sorted(by_day, key=lambda d: ready[d])
+    ready_times = [ready[d] for d in days]
+    values = np.full((len(anchors), len(IONOSPHERE_FIELDS)), np.nan)
+    for i, anchor in enumerate(anchors):
+        position = bisect_left(ready_times, anchor + "~") - 1
+        if position < 0:
+            continue
+        slot = by_day[days[position]]
+        values[i] = [np.mean(slot[n]) if slot[n] else np.nan for n in IONOSPHERE_FIELDS]
+    names = [f"vlf_iono_{name}" for name in IONOSPHERE_FIELDS]
+    return _impute(values, train_anchor), names
 
 
 def _impute(values, train_anchor):

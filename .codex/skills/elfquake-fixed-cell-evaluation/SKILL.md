@@ -164,6 +164,10 @@ structure and the control is not usable.
 ```
 
 It prints held-out count changes, label flips and events before any deviance.
+It scores VLF as raw embeddings, residualized embeddings (B1; quote this one)
+and B2 ionosphere observables. Build the B2 input first with
+`build-vlf-ionosphere-cumiana`; `scripts/weekly-evaluation.sh` does all of it.
+For daily B2 features, the nulls are degenerate before about 30 days of era.
 A VLF claim needs the `embeddings` increment to clear both
 `vlf_null_any_offset` and `vlf_null_day_aligned`, for embeddings from several
 encoder seeds, with hour of day in the baseline. The day-aligned null cannot

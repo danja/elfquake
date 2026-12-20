@@ -22,7 +22,17 @@ echo "weekly evaluation $STAMP  era $ERA from $ERA_START"
 ./scripts/diagnose-vlf-palette-shift.sh
 ERA="$ERA" ERA_START="$ERA_START" SOURCES="cumiana japan" POSITION=rope \
   ./scripts/run-vlf-tile-pretraining.sh
-ERA_START="$ERA_START" ./scripts/evaluate-italy-count-target.sh
+# B2 observables. Dawn/dusk templates use only the first 80% of the era, which
+# matches the count target's training share.
+REFERENCE_END="$("$PYTHON_BIN" -c "
+from datetime import datetime, timezone
+s = datetime.strptime('$ERA_START', '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
+print((s + 0.8 * (datetime.now(timezone.utc) - s)).strftime('%Y-%m-%dT%H:%M:%SZ'))")"
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src "$PYTHON_BIN" -m elfquake.cli build-vlf-ionosphere-cumiana \
+  --image-root data/raw/vlf/cumiana/captures --era-start "$ERA_START" \
+  --reference-end "$REFERENCE_END" --out-prefix "data/derived/vlf_ionosphere/cumiana_$ERA"
+ERA_START="$ERA_START" IONOSPHERE="data/derived/vlf_ionosphere/cumiana_$ERA.daily.csv" \
+  ./scripts/evaluate-italy-count-target.sh
 
 ERA_START="$ERA_START" SUMMARY="$SUMMARY" STAMP="$STAMP" "$PYTHON_BIN" - <<'PYEOF'
 import json, os
@@ -47,6 +57,8 @@ probe = tile.get("diurnal_probe_by_source", {}).get("cumiana", {})
 
 raw = load(count_dir / "count_target.clustering_etas.embeddings.json")
 res = load(count_dir / "count_target.clustering_etas.embeddings_residual.json")
+iono_path = count_dir / "count_target.clustering_etas.ionosphere.json"
+iono = load(iono_path) if iono_path.exists() else None
 evidence = raw["evidence"]
 era_days = (datetime.now(timezone.utc) - datetime.strptime(era_start, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)).days
 
@@ -70,12 +82,18 @@ row = {
     "vlf_incr_residual": res["vlf_increment"],
     "p_any_residual": p(res, "vlf_null_any_offset"),
     "p_day_residual": p(res, "vlf_null_day_aligned"),
+    "vlf_incr_iono": iono["vlf_increment"] if iono else "",
     "day_shifts": res["vlf_null_day_aligned"].get("shifts", 0),
 }
-new = not summary.exists()
+header = "\t".join(row)
+existing = summary.read_text(encoding="utf-8").splitlines() if summary.exists() else []
+if existing and existing[0] != header:
+    # Columns changed: keep the old file and start a new one with this header.
+    summary.rename(summary.with_name(f"{summary.stem}.{os.environ['STAMP']}.old.tsv"))
+    existing = []
 with summary.open("a", encoding="utf-8") as handle:
-    if new:
-        handle.write("\t".join(row) + "\n")
+    if not existing:
+        handle.write(header + "\n")
     handle.write("\t".join(str(v) for v in row.values()) + "\n")
 print("summary:", json.dumps(row))
 if palette_flag != "ok":

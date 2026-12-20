@@ -10,6 +10,7 @@ ERA_START="${ERA_START:-2026-12-12T17:45:00Z}"
 EMBEDDINGS="${EMBEDDINGS:-data/derived/models/vlf_tile_mae/cumiana_era_4_isee_mos_rope.embeddings.csv}"
 OUT_DIR="${OUT_DIR:-data/derived/models/count_target}"
 SHIFTS="${SHIFTS:-200}"
+IONOSPHERE="${IONOSPHERE:-data/derived/vlf_ionosphere/cumiana_era_4.daily.csv}"
 BASELINE="${BASELINE:-clustering_etas}"   # clustering, etas, or clustering_etas (log item 119)
 
 mkdir -p "$OUT_DIR"
@@ -31,4 +32,10 @@ if [[ -f "$EMBEDDINGS" ]]; then
   run_one embeddings embeddings_residual --residualize --residual-drivers all
 else
   echo "skipping embeddings: $EMBEDDINGS missing (run scripts/run-vlf-tile-pretraining.sh)" >&2
+fi
+# B2 (log item 122): natural-noise dawn/dusk shifts and night level, per day.
+if [[ -f "$IONOSPHERE" ]]; then
+  run_one ionosphere ionosphere --embeddings "$IONOSPHERE"
+else
+  echo "skipping ionosphere: $IONOSPHERE missing (build-vlf-ionosphere-cumiana)" >&2
 fi

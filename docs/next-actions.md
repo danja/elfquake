@@ -19,8 +19,8 @@ than the rest: C2 retired three numbers this project had written up as results.
 
 **Done:** A1, A2 (2026-08-27), A5 (2026-08-27, route closed), C2 (2026-09-04).
 **Blocked:** B3, by the same dead host as A5.
-**Done:** A3 machinery (2026-12-20, [log item 118](findings-log.md)); C4 first encoder (items 116–117); C1 ETAS (item 119); B1 residualization (item 120).
-**Open and untried:** A4, B2, B4, C3, C5.
+**Done:** A3 machinery (2026-12-20, [log item 118](findings-log.md)); C4 first encoder (items 116–117); C1 ETAS (item 119); B1 residualization (item 120); B2 natural-noise proxies (item 122; path-specific B2 needs a transmitter receiver).
+**Open and untried:** A4, B4, C3, C5.
 
 ### A. Buy evidence without waiting
 
@@ -113,6 +113,11 @@ nighttime amplitude fluctuation, and trend residual. All three are path-specific
 The current pipeline scores whole-frame anomaly, which is not the same quantity.
 Caveat: requires identifying which spectrogram column belongs to which
 transmitter.
+**Partly done 2026-12-20 ([log item 122](findings-log.md)).** The Cumiana panel
+(1–15 kHz) contains no transmitter, so the path-specific version is blocked on a
+receiver that logs ICV, GQD or NSY amplitude. Natural-noise proxies are built
+and in the weekly job: dawn/dusk shift, night level and night fluctuation. See
+[VLF Ionosphere Observables](vlf-ionosphere-observables.md).
 
 **B3. Move from rendered JPGs to raw samples. Blocked as of 2026-08-27** — the
 `vlf15` Ogg stream was hosted on `abelian.org`, which no longer exists
@@ -257,8 +262,9 @@ cheap. In order:
 3. **Re-run after each week of `era_4`.** `SOURCES="cumiana japan"
    POSITION=rope ./scripts/run-vlf-tile-pretraining.sh`. Read
    `skill_vs_best_cheap_by_source.cumiana`, never the pooled figure.
-4. **B1 and B2 on the embeddings.** Regress out the diurnal, F10.7 and Kp terms;
-   extract per-transmitter terminator times. Keep the head small (C3).
+4. **B1 and B2: done 2026-12-20** (log items 120, 122). Quote residualized
+   embeddings. Per-transmitter terminator times need a transmitter receiver;
+   the natural-noise proxies are in the weekly job. Keep the head small (C3).
 5. **Cheap rigour.** Seed ensembles of 20 or more, and circular-shift nulls with
    hundreds of draws.
 

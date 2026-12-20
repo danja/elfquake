@@ -23,6 +23,16 @@ def register_vlf_tile_commands(subparsers: _SubParsersAction) -> None:
     japan.add_argument("--out-prefix", type=Path, required=True)
     japan.set_defaults(func=_build_japan)
 
+    iono = subparsers.add_parser("build-vlf-ionosphere-cumiana",
+                                 help="B2: natural-noise dawn/dusk shifts and night level per UTC day")
+    iono.add_argument("--image-root", type=Path, required=True)
+    iono.add_argument("--filename-prefix", default="last_E_VLF")
+    iono.add_argument("--era-start", default="", help="UTC; captures before it are skipped")
+    iono.add_argument("--reference-end", default="",
+                      help="UTC; only days before it build the dawn/dusk templates")
+    iono.add_argument("--out-prefix", type=Path, required=True)
+    iono.set_defaults(func=_build_ionosphere)
+
     mae = subparsers.add_parser("pretrain-vlf-tile-mae")
     mae.add_argument("--tiles", type=Path, action="append", required=True,
                      help="tile prefix (without .npz); repeat to pool sources")
@@ -50,8 +60,9 @@ def register_vlf_tile_commands(subparsers: _SubParsersAction) -> None:
     count.add_argument("--era-start", default="")
     count.add_argument("--train-fraction", type=float, default=0.8)
     count.add_argument("--target-magnitude-min", type=float, default=1.5)
-    count.add_argument("--vlf-source", default="image", choices=["none", "image", "embeddings"])
-    count.add_argument("--embeddings", type=Path)
+    count.add_argument("--vlf-source", default="image", choices=["none", "image", "embeddings", "ionosphere"])
+    count.add_argument("--embeddings", type=Path,
+                       help="tile embeddings CSV (embeddings) or daily observables CSV (ionosphere)")
     count.add_argument("--embedding-components", type=int, default=8)
     count.add_argument("--shifts", type=int, default=200)
     count.add_argument("--control", action="append", choices=["hour", "trend"],
@@ -173,4 +184,22 @@ def _check_etas(args: Namespace) -> int:
     print(f"mean daily total: {report['mean_daily_total']}")
     print(f"etas: {report['etas']['parameters']}  branching {report['etas']['branching_ratio']}")
     print(f"output: {args.out}")
+    return 0
+
+
+def _build_ionosphere(args: Namespace) -> int:
+    from elfquake.features.vlf_ionosphere import (
+        build_band_series, daily_observables, write_daily, write_series,
+    )
+
+    paths = sorted(args.image_root.rglob(f"{args.filename_prefix}_*.jpg"))
+    times, series = build_band_series(image_paths=paths, era_start_utc=args.era_start)
+    rows = daily_observables(times, series, reference_end_utc=args.reference_end)
+    series_path = args.out_prefix.with_name(args.out_prefix.name + ".band_series.csv")
+    daily_path = args.out_prefix.with_name(args.out_prefix.name + ".daily.csv")
+    write_series(times, series, series_path)
+    write_daily(rows, daily_path)
+    ok = sum(1 for row in rows if row.get("status") == "ok")
+    print(f"captures: {len(paths)}  40-s bins: {len(times)}  day-band rows: {len(rows)} ({ok} ok)")
+    print(f"output: {series_path}\noutput: {daily_path}")
     return 0
