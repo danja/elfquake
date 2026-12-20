@@ -204,6 +204,10 @@ of evidence and are the way to shorten this.
 
 ## Now
 
+0. **In progress (2026-12-20): C1, an ETAS baseline.** Fit ETAS to the `M≥1.5`
+   catalog from 2026-06-29 and use its expected cell counts in place of the
+   crude recent-count terms in `evaluate-count-target`. VLF is then tested on
+   top of ETAS. Journal: `docs/blog/posts/2026-12-20-restart-gpu-and-counts.md`.
 1. **Keep collecting, and keep a second copy.** `elfquake-prospective.timer`
    every 30 minutes for VLF and INGV, `elfquake-space-weather.timer` daily.
    `elfquake-backup.timer` copies `data/raw` nightly to `/backup/elfquake`
