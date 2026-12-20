@@ -38,6 +38,22 @@ It is compared against two nulls, both of which shift only the VLF series:
   A record of D days allows D−1 shifts, so the smallest p-value is 1/D.
   **Below about 20 days this null cannot reject anything.**
 
+## B1: VLF residuals after known drivers
+
+`--residualize` replaces each VLF feature with its residual after a ridge fit,
+on training anchors only, against known drivers. `--residual-drivers hour` uses
+three hour-of-day harmonics; `all` (the default) adds `astro_kp`,
+`astro_kp_max`, `astro_dst_nt`, `astro_dst_min_nt` and `astro_f107`. The report
+gives each feature's driver R² on training and held-out anchors. The script runs
+the embeddings both raw and residualized. **Quote the residualized run.**
+
+On the first `era_4` run ([log item 120](findings-log.md)), the drivers explain
+94% of the leading embedding component on training data. Removing them takes the
+VLF increment from about `+0.011` to `+0.002`–`+0.007`, inside both nulls. Over
+a short record, space-weather indices mostly drift, so this also removes any slow
+VLF trend. A slow precursor and a space-weather effect cannot be separated until
+the record is long enough for the indices to vary on their own.
+
 ## Reading a result
 
 1. Print the evidence block first.

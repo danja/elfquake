@@ -87,6 +87,24 @@ class CountTargetTests(unittest.TestCase):
         # exactly at the first held-out anchor does not overlap it: 47 are dropped.
         self.assertEqual(report["train_anchors"], int(12 * 48 * 0.8) - 47)
 
+    def test_residualizing_removes_a_purely_diurnal_feature(self) -> None:
+        from elfquake.models.count_target import _residualize_vlf
+
+        start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        anchors = [(start + timedelta(minutes=30 * i)).strftime(FMT) for i in range(6 * 48)]
+        index = {a: i for i, a in enumerate(anchors)}
+        rows = [{"target_start_utc": a} for a in anchors]
+        hours = np.array([int(a[11:13]) + int(a[14:16]) / 60 for a in anchors])
+        rng = np.random.default_rng(1)
+        diurnal = 3 * np.sin(2 * np.pi * hours / 24)
+        noise = rng.normal(size=len(anchors))
+        vlf = np.stack([diurnal, noise], axis=1)
+        train = np.arange(len(anchors)) < 4 * 48
+        residual, report = _residualize_vlf(vlf, rows, anchors, index, train, 1e-6, "hour")
+        self.assertLess(np.abs(residual[:, 0]).max(), 1e-3)
+        self.assertGreater(report["driver_r2_holdout"][0], 0.99)
+        self.assertLess(abs(report["driver_r2_train"][1]), 0.1)
+
     def test_day_shift_keeps_time_of_day(self) -> None:
         start = datetime(2026, 1, 1, tzinfo=timezone.utc)
         anchors = [(start + timedelta(minutes=30 * i)).strftime(FMT) for i in range(4 * 48)]

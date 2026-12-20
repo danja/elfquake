@@ -80,6 +80,8 @@ def evaluate_count_target(
     controls: tuple[str, ...] = ("hour",),
     baseline: str = "clustering",
     etas_device: str = "auto",
+    residualize: bool = False,
+    residual_drivers: str = "all",
 ) -> dict[str, object]:
     rows = [
         row for row in _read_csv(labeled_csv)
@@ -118,6 +120,12 @@ def evaluate_count_target(
     vlf, vlf_names = _vlf_features(
         rows, anchors, anchor_index, vlf_source, embeddings_csv, embedding_components, train_anchor
     )
+
+    residual_report = None
+    if residualize and vlf.size:
+        vlf, residual_report = _residualize_vlf(
+            vlf, rows, anchors, anchor_index, train_anchor, ridge, residual_drivers
+        )
 
     control_x, control_names = _controls(anchors, controls)
     control_cells = np.broadcast_to(control_x[:, None, :], (len(anchors), len(cells), control_x.shape[1]))
@@ -185,6 +193,7 @@ def evaluate_count_target(
         "evidence": evidence,
         "vlf_source": vlf_source,
         "vlf_features": vlf_names,
+        "vlf_residualized": residual_report,
         "baseline": name,
         "deviance": real["deviance"],
         "gain_vs_cell_mean": real["gain_vs_cell_mean"],
@@ -202,6 +211,68 @@ def evaluate_count_target(
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
+
+
+DRIVER_COLUMNS = ("astro_kp", "astro_kp_max", "astro_dst_nt", "astro_dst_min_nt", "astro_f107")
+HOUR_HARMONICS = 3
+
+
+def driver_matrix(rows, anchors, anchor_index, which: str = "all"):
+    """Known VLF drivers per anchor: hour harmonics plus space weather.
+
+    Space-weather values come from the table's `astro_*` columns, already
+    aligned to each anchor without look-ahead (`docs/astronomy-alignment.md`).
+    """
+    hours = np.array([int(a[11:13]) + int(a[14:16]) / 60 for a in anchors])
+    columns, names = [], []
+    for k in range(1, HOUR_HARMONICS + 1):
+        columns += [np.sin(2 * np.pi * k * hours / 24), np.cos(2 * np.pi * k * hours / 24)]
+        names += [f"hour_sin{k}", f"hour_cos{k}"]
+    if which == "hour":
+        return np.stack(columns, axis=1), names
+    if which != "all":
+        raise ValueError(f"residual drivers must be 'hour' or 'all', not {which!r}")
+    space = np.full((len(anchors), len(DRIVER_COLUMNS)), np.nan)
+    for row in rows:
+        i = anchor_index[row["target_start_utc"]]
+        for k, name in enumerate(DRIVER_COLUMNS):
+            try:
+                space[i, k] = float(row.get(name, ""))
+            except (TypeError, ValueError):
+                pass
+    for k, name in enumerate(DRIVER_COLUMNS):
+        if np.isfinite(space[:, k]).mean() > 0.5:
+            columns.append(space[:, k])
+            names.append(name)
+    return np.stack(columns, axis=1), names
+
+
+def _residualize_vlf(vlf, rows, anchors, anchor_index, train_anchor, ridge, which="all"):
+    """B1: VLF minus its ridge fit on known drivers, fitted on training anchors only."""
+    drivers, names = driver_matrix(rows, anchors, anchor_index, which)
+    drivers = _impute(drivers, train_anchor)
+    d_train, d_all = _standardize(drivers[train_anchor], drivers)
+    design_train = np.hstack([np.ones((d_train.shape[0], 1)), d_train])
+    design_all = np.hstack([np.ones((d_all.shape[0], 1)), d_all])
+    penalty = ridge * np.eye(design_train.shape[1])
+    penalty[0, 0] = 0.0
+    coefficients = np.linalg.solve(
+        design_train.T @ design_train + penalty, design_train.T @ vlf[train_anchor]
+    )
+    fitted = design_all @ coefficients
+    residual = vlf - fitted
+    holdout = ~train_anchor
+
+    def r2(mask):
+        total = ((vlf[mask] - vlf[mask].mean(axis=0)) ** 2).sum(axis=0)
+        resid = ((vlf[mask] - fitted[mask]) ** 2).sum(axis=0)
+        return np.where(total > 0, 1 - resid / np.maximum(total, 1e-12), np.nan)
+
+    return residual, {
+        "drivers": names,
+        "driver_r2_train": [round(float(v), 4) for v in r2(train_anchor)],
+        "driver_r2_holdout": [round(float(v), 4) for v in r2(holdout)],
+    }
 
 
 def _etas_expected(anchors, cells, cell_centre, events_csv, magnitude_min, holdout_start, device):

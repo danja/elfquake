@@ -60,6 +60,10 @@ def register_vlf_tile_commands(subparsers: _SubParsersAction) -> None:
                        help="what VLF must add to: recent counts, ETAS alone, or recent counts + ETAS")
     count.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"],
                        help="device for the ETAS fit")
+    count.add_argument("--residualize", action="store_true",
+                       help="B1: replace VLF features with residuals after fitting hour and space weather")
+    count.add_argument("--residual-drivers", default="all", choices=["hour", "all"],
+                       help="hour harmonics only, or hour plus Kp, Dst and F10.7")
     count.set_defaults(func=_evaluate_count)
 
     etas = subparsers.add_parser("check-etas-catalog")
@@ -122,7 +126,8 @@ def _evaluate_count(args: Namespace) -> int:
         target_magnitude_min=args.target_magnitude_min, vlf_source=args.vlf_source,
         embeddings_csv=args.embeddings, embedding_components=args.embedding_components,
         shifts=args.shifts, controls=tuple(args.control) if args.control else ("hour",),
-        baseline=args.baseline, etas_device=args.device,
+        baseline=args.baseline, etas_device=args.device, residualize=args.residualize,
+        residual_drivers=args.residual_drivers,
     )
     evidence = report["evidence"]
     print(
@@ -137,6 +142,11 @@ def _evaluate_count(args: Namespace) -> int:
               f"params {etas['parameters']}")
     print(f"baseline comparison: {report['baseline_comparison']}")
     print(f"deviance ({report['baseline']}): {report['deviance']}")
+    if report.get("vlf_residualized"):
+        residual = report["vlf_residualized"]
+        print(f"residualized on {residual['drivers']}")
+        print(f"  driver R2 train   {residual['driver_r2_train']}")
+        print(f"  driver R2 holdout {residual['driver_r2_holdout']}")
     print(f"vlf increment: {report['vlf_increment']}")
     print(f"null any-offset: {report['vlf_null_any_offset']}")
     print(f"null day-aligned: {report['vlf_null_day_aligned']}")

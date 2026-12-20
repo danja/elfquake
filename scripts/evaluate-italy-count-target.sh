@@ -13,14 +13,22 @@ SHIFTS="${SHIFTS:-200}"
 BASELINE="${BASELINE:-clustering_etas}"   # clustering, etas, or clustering_etas (log item 119)
 
 mkdir -p "$OUT_DIR"
-for source in none image embeddings; do
-  if [[ "$source" == "embeddings" && ! -f "$EMBEDDINGS" ]]; then
-    echo "skipping embeddings: $EMBEDDINGS missing (run scripts/run-vlf-tile-pretraining.sh)" >&2
-    continue
-  fi
-  echo "== vlf source: $source"
+run_one() {
+  local source="$1" tag="$2"; shift 2
+  echo "== vlf source: $tag"
   PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src "$PYTHON_BIN" -m elfquake.cli evaluate-count-target \
     --labeled "$LABELED" --events "$EVENTS" --era-start "$ERA_START" \
     --vlf-source "$source" --embeddings "$EMBEDDINGS" --shifts "$SHIFTS" \
-    --baseline "$BASELINE" --out "$OUT_DIR/count_target.$BASELINE.$source.json"
-done
+    --baseline "$BASELINE" --out "$OUT_DIR/count_target.$BASELINE.$tag.json" "$@"
+}
+
+run_one none none
+run_one image image
+if [[ -f "$EMBEDDINGS" ]]; then
+  run_one embeddings embeddings
+  # B1 (log item 120): the same embeddings after fitting out hour and space
+  # weather on training anchors. Quote this one for any VLF claim.
+  run_one embeddings embeddings_residual --residualize --residual-drivers all
+else
+  echo "skipping embeddings: $EMBEDDINGS missing (run scripts/run-vlf-tile-pretraining.sh)" >&2
+fi

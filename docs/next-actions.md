@@ -19,8 +19,8 @@ than the rest: C2 retired three numbers this project had written up as results.
 
 **Done:** A1, A2 (2026-08-27), A5 (2026-08-27, route closed), C2 (2026-09-04).
 **Blocked:** B3, by the same dead host as A5.
-**Done:** A3 machinery (2026-12-20, [log item 118](findings-log.md)); C4 first encoder (items 116–117); C1 ETAS (item 119).
-**Open and untried:** A4, B1, B2, B4, C3, C5.
+**Done:** A3 machinery (2026-12-20, [log item 118](findings-log.md)); C4 first encoder (items 116–117); C1 ETAS (item 119); B1 residualization (item 120).
+**Open and untried:** A4, B2, B4, C3, C5.
 
 ### A. Buy evidence without waiting
 
@@ -208,6 +208,9 @@ of evidence and are the way to shorten this.
    alone, ETAS beats stationary cell rates (`+0.11` deviance per cell-day, CI
    excludes zero). It is now part of the default count-target baseline
    (`clustering_etas`).
+   **B1 done 2026-12-20** ([log item 120](findings-log.md)). Residualized
+   embeddings are the VLF figure to quote. On `era_4`, nothing specific to VLF
+   remains once hour and space weather are fitted out.
 1. **Keep collecting, and keep a second copy.** `elfquake-prospective.timer`
    every 30 minutes for VLF and INGV, `elfquake-space-weather.timer` daily.
    `elfquake-backup.timer` copies `data/raw` nightly to `/backup/elfquake`

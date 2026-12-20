@@ -478,6 +478,20 @@ onward are the detailed findings record.
 
     **Decision.** `clustering_etas` is the default count-target baseline. The ETAS fit is re-run on each evaluation using events before the holdout only. Cascading the forecast (simulation or a 1/(1−n) correction) is a known improvement and not yet needed.
 
+120. **B1: after fitting out hour and space weather, the VLF embedding increment falls inside both nulls, 2026-12-20.** `evaluate-count-target --residualize` replaces each VLF feature with its residual after a ridge fit, on training anchors only, against hour harmonics (3) plus `astro_kp`, `astro_kp_max`, `astro_dst_nt`, `astro_dst_min_nt` and `astro_f107` ([Count Target](count-target.md)). Baseline `clustering_etas` (item 119), 8 embedding PCs, five encoder seeds, `era_4`:
+
+    | VLF after removing | Increment | Any-offset null p | Day-aligned p |
+    | --- | --- | --- | --- |
+    | nothing | `+0.009`–`+0.013` | `0.000`–`0.085` | `0.00`–`0.20` |
+    | hour harmonics | `+0.010`–`+0.015` | `0.000`–`0.025` | `0.00` |
+    | hour + Kp, Dst, F10.7 | **`+0.002`–`+0.007`** | **`0.135`–`0.245`** | `0.20` |
+
+    Removing hour changes little, because hour is already in the baseline. Adding the space-weather drivers removes most of the rest: the drivers explain 94% of the leading component on training anchors (46% held out). The held-out driver R² is negative for most other components: 11 drivers over 8 days overfit, and that limits how far the residuals can be trusted.
+
+    **Reading.** The part of the embedding increment that survived the hour control (items 118–119) moves with the space-weather series over these 8 days. Over a short record those indices mostly drift, so this does not say whether the drift is ionospheric or something slower. It does mean nothing specific to VLF is left. Residualized embeddings are now the run to quote, and the script produces both.
+
+    **Seed embeddings** for seeds 2–5 now live under `data/derived/models/vlf_tile_mae/seeds/`. Their earlier scratch copies were lost, which nearly reported one seed five times.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside
