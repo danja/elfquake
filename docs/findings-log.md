@@ -441,6 +441,19 @@ onward are the detailed findings record.
 
     **Decision.** RoPE becomes the working default for tile pretraining, and Japan stays in the pretraining corpus. The encoder is not yet usable downstream: it must first match or beat the spectrum baseline on the diurnal probe. Candidates: pooling other than the mean, a longer mask schedule, a contrastive term across time.
 
+117. **The diurnal probe passes once embeddings keep frequency rows and are scored per station, 2026-12-20.** This follows item 116(c), which had two faults. (1) Averaging the encoder output over all 64 patches discarded the frequency position that the spectrum baseline keeps. (2) The probe pooled both stations with UTC hour as the target, but Moshiri (UTC+9) and Cumiana (UTC+1) see the same UTC hour at different local times, so one linear fit across both is confounded by longitude.
+
+    The fix: pool over time only (8 frequency rows × 128 = 1,024 dimensions, ridge α 10), then fit and score per source. Joint RoPE pretraining, five seeds, held-out R² for (sin, cos) of UTC hour:
+
+    | Source | Mean-pooled | Frequency-row pooled | Tile spectrum |
+    | --- | --- | --- | --- |
+    | Cumiana `era_4` | `−0.015 ± 0.065` | **`0.220 ± 0.031`** | `0.095` |
+    | ISEE Moshiri | `0.617 ± 0.027` | **`0.693 ± 0.018`** | `0.634` |
+
+    Learned positions give almost the same probe values (`0.219 ± 0.077`, `0.692 ± 0.034`). The position encoding matters for reconstruction, not for this probe. The Cumiana figure rests on 74 held-out tiles covering about 1.5 days, so it is weak evidence and should be re-read as `era_4` grows.
+
+    **Decision.** The exported embeddings are now frequency-row pooled (`vlf_tile_emb_0000`…`1023`). The encoder now passes both readiness checks (reconstruction against the best cheap fill, per-station probe against the spectrum). It is a candidate input for a small downstream model once `era_4` has held-out transitions in the low hundreds. With 1,024 dimensions against tens of transitions, that model needs strong reduction first (C3): PCA or band selection fitted on training data only.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside

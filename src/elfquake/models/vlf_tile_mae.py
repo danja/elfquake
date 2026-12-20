@@ -96,11 +96,25 @@ def pretrain_vlf_tile_mae(
                     mask_ratio=mask_ratio, device=run_device, seed=seed,
                 )
         holdout["by_source"] = by_source
-        embeddings = _embed(model, normalized, valid, device=run_device)
+        embeddings, row_embeddings = _embed(model, normalized, valid, device=run_device)
         probe = _diurnal_probe(embeddings, normalized, valid, hours, train_ids, holdout_ids)
+        probe["freq_row_embedding_r2"] = _ridge_r2(
+            row_embeddings, _hour_target(hours), train_ids, holdout_ids, alpha=10.0
+        )
+        # Per source: UTC hour means a different local time at each station, so
+        # a probe pooled across stations is confounded by longitude.
+        probe["by_source"] = {}
+        for source in sorted({row["source"] for row in index}):
+            tr = np.array([i for i in train_ids if index[i]["source"] == source], dtype=np.int64)
+            ho = np.array([i for i in holdout_ids if index[i]["source"] == source], dtype=np.int64)
+            if len(tr) < 8 or len(ho) < 4:
+                continue
+            per = _diurnal_probe(embeddings, normalized, valid, hours, tr, ho)
+            per["freq_row_embedding_r2"] = _ridge_r2(row_embeddings, _hour_target(hours), tr, ho, alpha=10.0)
+            probe["by_source"][source] = per
         runs.append({"seed": seed, "final_train_loss": history[-1], "holdout": holdout, "diurnal_probe": probe})
         if first_state is None:
-            first_state = (model, embeddings)
+            first_state = (model, row_embeddings)
 
     report = {
         "schema": "elfquake.vlf_tile_mae.v1",
@@ -399,25 +413,32 @@ def _embed(model, values, valid, *, device, batch_size: int = 256) -> np.ndarray
     import torch
 
     model.eval()
-    out = []
+    out, rows = [], []
     with torch.no_grad():
         for start in range(0, values.shape[0], batch_size):
             x = torch.from_numpy(values[start:start + batch_size]).to(device)
             m = torch.from_numpy(valid[start:start + batch_size]).to(device)
             _, hidden = model(x * m, m, None)
             out.append(hidden.mean(dim=1).cpu().numpy())
-    return np.concatenate(out, axis=0)
+            # Pool over time only: one vector per frequency row of patches.
+            fp, tp = TILE_FREQ_BINS // PATCH, TILE_TIME_BINS // PATCH
+            rows.append(hidden.reshape(hidden.shape[0], fp, tp, -1).mean(dim=2).flatten(1).cpu().numpy())
+    return np.concatenate(out, axis=0), np.concatenate(rows, axis=0)
 
 
 def _diurnal_probe(embeddings, values, valid, hours, train_ids, holdout_ids, alpha: float = 1.0):
     """Held-out R^2 for (sin, cos) of UTC hour: embeddings vs tile spectra."""
-    target = np.stack([np.sin(2 * np.pi * hours / 24.0), np.cos(2 * np.pi * hours / 24.0)], axis=1)
+    target = _hour_target(hours)
     counts = valid.sum(axis=2)
     spectra = np.where(counts > 0, (values * valid).sum(axis=2) / np.maximum(counts, 1), 0.0)
     return {
         "embedding_r2": _ridge_r2(embeddings, target, train_ids, holdout_ids, alpha),
         "tile_spectrum_r2": _ridge_r2(spectra, target, train_ids, holdout_ids, alpha),
     }
+
+
+def _hour_target(hours):
+    return np.stack([np.sin(2 * np.pi * hours / 24.0), np.cos(2 * np.pi * hours / 24.0)], axis=1)
 
 
 def _ridge_r2(features, target, train_ids, holdout_ids, alpha):
@@ -529,7 +550,15 @@ def _summarize(runs):
         "skill_vs_row_mean": stat([run["holdout"]["skill_vs_row_mean"] for run in runs]),
         "skill_vs_time_interp": stat([run["holdout"]["skill_vs_time_interp"] for run in runs]),
         "embedding_r2": stat([run["diurnal_probe"]["embedding_r2"] for run in runs]),
+        "freq_row_embedding_r2": stat([run["diurnal_probe"]["freq_row_embedding_r2"] for run in runs]),
         "tile_spectrum_r2": stat([run["diurnal_probe"]["tile_spectrum_r2"] for run in runs]),
+        "diurnal_probe_by_source": {
+            source: {
+                key: stat([run["diurnal_probe"]["by_source"][source][key] for run in runs])
+                for key in ("embedding_r2", "freq_row_embedding_r2", "tile_spectrum_r2")
+            }
+            for source in runs[0]["diurnal_probe"].get("by_source", {})
+        },
         "skill_vs_best_cheap_by_source": {
             source: stat([run["holdout"]["by_source"][source]["skill_vs_best_cheap"] for run in runs])
             for source in runs[0]["holdout"].get("by_source", {})
@@ -540,7 +569,8 @@ def _summarize(runs):
 def _write_embeddings(path: Path, embeddings: np.ndarray, index, holdout: set[int]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fields = ["tile_index", "source", "station", "era", "start_utc", "end_utc", "split"]
-    fields += [f"vlf_tile_emb_{i:03d}" for i in range(embeddings.shape[1])]
+    # Time-pooled, one block per frequency row of patches (log item 117).
+    fields += [f"vlf_tile_emb_{i:04d}" for i in range(embeddings.shape[1])]
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(fields)

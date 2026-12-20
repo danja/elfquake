@@ -61,7 +61,8 @@ Each seed reports, on identical held-out masks:
 | `zero_mse` | Fill with the training per-frequency mean |
 | `time_interp_mse`, `freq_interp_mse`, `time_freq_interp_mse` | Linear interpolation from visible pixels along time, along frequency, and their average |
 | `skill_vs_best_cheap` | `1 - model/min(all cheap fills)`; must be above zero across seeds. Read the per-source value (`skill_vs_best_cheap_by_source`), not the pooled one |
-| `embedding_r2` / `tile_spectrum_r2` | Held-out ridge R² for the UTC hour (sin, cos), from embeddings vs from per-frequency tile means |
+| `embedding_r2` / `freq_row_embedding_r2` / `tile_spectrum_r2` | Held-out ridge R² for the UTC hour (sin, cos): mean-pooled embeddings, time-pooled embeddings with one block per frequency row, and per-frequency tile means |
+| `diurnal_probe_by_source` | The same probe fitted and scored within each station. **Read this one**: UTC hour is a different local time at each station, so the pooled probe is confounded |
 
 Frequency interpolation matters: broadband sferics light whole time columns, so
 a model with relative-position bias gets much of its skill from patches above
@@ -70,6 +71,10 @@ and below. Without that baseline, the first result was overstated by a factor of
 Ionospheric VLF is strongly diurnal. An encoder that cannot recover the hour
 as well as the raw spectrum is not representing the signal. Passing both
 checks makes the encoder usable; it does not make it predictive.
+
+Exported embeddings (`<name>.embeddings.csv`) are frequency-row pooled, 1,024
+columns ([log item 117](findings-log.md)). Reduce them on training data before
+any small downstream model.
 
 Run with `./scripts/run-vlf-tile-pretraining.sh`; see the
 `elfquake-vlf-tile-pretraining` skill for the order and options.

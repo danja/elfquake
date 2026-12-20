@@ -42,8 +42,9 @@ POSITION=learned ./scripts/run-vlf-tile-pretraining.sh
 * `skill_vs_best_cheap_by_source.cumiana` must be above zero across seeds (look at
   the interval). Otherwise the encoder does no better than interpolating its
   neighbours. The pooled figure is mostly Japan; do not quote it for Cumiana.
-* `embedding_r2` against `tile_spectrum_r2` is the diurnal probe. An encoder
-  below the spectrum baseline is losing information the raw spectrum has.
+* `diurnal_probe_by_source.<station>`: `freq_row_embedding_r2` should beat
+  `tile_spectrum_r2`, or the encoder is losing information the raw spectrum has.
+  Ignore the pooled probe; UTC hour differs in meaning between stations.
 * Quote means with the interval, never one seed.
 
 Embeddings go to `<name>.embeddings.csv`, with `split` marking held-out tiles.

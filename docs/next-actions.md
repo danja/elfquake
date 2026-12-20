@@ -237,9 +237,10 @@ cheap. In order:
 2. **C4 tile encoder. First runs done 2026-12-20**
    ([log item 116](findings-log.md)). RoPE beats every cheap fill, learned
    positions do not, and Japan pretraining lifts Cumiana skill from `0.11` to
-   `0.27`. **Open:** the embeddings do not yet recover the UTC hour as well as
-   the raw spectrum does (`0.45` against `0.48`). Fix that before any downstream
-   use: try other pooling, a contrastive term across time, longer training.
+   `0.27`. With frequency-row pooling and a per-station probe, the embeddings
+   recover the hour better than the raw spectrum on both stations
+   ([log item 117](findings-log.md)). The encoder is ready as a candidate
+   input; nothing is waiting on it except `era_4` transitions.
 3. **Re-run after each week of `era_4`.** `SOURCES="cumiana japan"
    POSITION=rope ./scripts/run-vlf-tile-pretraining.sh`. Read
    `skill_vs_best_cheap_by_source.cumiana`, never the pooled figure.
