@@ -55,3 +55,19 @@ cheap, and that is where it went:
    the only route back to the lost record.
 4. **Keep collecting.** Calendar time in one unbroken era is still the main
    lever.
+
+## Later the same day
+
+* **ETAS is in** ([ETAS Baseline](../../etas-baseline.md)). On months of
+  catalog it beats stationary cell rates by about 0.11 deviance per cell-day, a
+  gain whose interval excludes zero. On `era_4` it does not yet improve on
+  recent counts plus hour.
+* **B1 removes the rest.** With hour of day, Kp, Dst and F10.7 fitted out of the
+  VLF embeddings, what was left of the VLF increment falls inside both nulls
+  ([Count Target](../../count-target.md)).
+* **A weekly job now runs everything** and appends one line to a summary file.
+  Its first run moved the raw embedding increment from `+0.0124` to `+0.0023`
+  across a single refresh: a reminder to read the series, not a line.
+* **Next: B2,** the path-specific observables the VLF literature actually
+  claims (terminator times and night-time amplitude on named transmitter
+  paths), in place of a generic embedding.

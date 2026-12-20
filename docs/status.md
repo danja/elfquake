@@ -1,9 +1,11 @@
 # Status
 
-ELFQuake is currently a reproducible research pipeline rather than a validated prediction system.
+ELFQuake is a reproducible research pipeline, not a validated prediction system. **No earthquake prediction capability is demonstrated.**
 
-The Italy track has INGV seismic acquisition, live Cumiana VLF capture, astronomical and space-weather connectors, synthetic avalanche data, CPU PyTorch baselines, and chronological holdout experiments. The Japan track has research-only ISEE Moshiri CDF ingestion and a recent exploratory earthquake/VLF window analysis.
+**Data.** The Italy track collects INGV seismic events, live Cumiana VLF spectrograms every 30 minutes, and geomagnetic and solar indices. The Cumiana record restarted on 2026-12-12 after a disk failure, with a new receiver colour scale (`era_4`). Raw data is now copied nightly to a second disk. The Japan track (ISEE Moshiri, research use only) supplies unlabeled spectra for pretraining.
 
-The main limitation is data coverage: real VLF observations do not yet provide enough well-aligned positive and negative seismic outcomes for a fair supervised multimodal test. Results are therefore reported against seismic-only baselines, missing-modality controls, and held-out time periods.
+**Method.** Targets are 1-day `M≥1.5` event counts in 19 fixed cells, scored by Poisson deviance on held-out time ([Count Target](count-target.md)). VLF must improve on recent cell counts plus hour of day plus an ETAS forecast ([ETAS Baseline](etas-baseline.md)), after hour and space weather are fitted out of it. It must also beat circular-shift and day-aligned nulls. The VLF encoder is a GPU-trained masked-patch transformer ([VLF Tile Pretraining](vlf-tile-pretraining.md)).
 
-The next priorities are longer VLF coverage, matched controls around major events, broader synthetic regimes, and repeated cross-region transfer experiments. See [next actions](next-actions.md) and the [latest report](report.md).
+**Result so far.** On `era_4`, VLF adds nothing distinguishable from the nulls. The record is too short for the day-aligned null to reject anything before early January 2027. A weekly job appends one line of results; read the series, not a single line.
+
+See [next actions](next-actions.md), the [findings log](findings-log.md) and the [journal](blog/index.md).

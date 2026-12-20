@@ -32,12 +32,15 @@ Use this as the master directory map for the `docs/` folder. Prefer updating an 
 *   **[Model Candidates](model-candidates.md)**: Tabular, GRU, and Transformer neural candidate architectures.
 *   **[Model Interface Shape](model-interface-shape.md)**: Tensor layouts, mask configurations, and dataset constraints.
 *   **[Model Comparison](model-comparison.md)**: Diagnostic comparisons of baselines against synthetic/real sequence model runs.
-*   **[Model Scaling Requirements](model-scaling-requirements.md)**: CPU limits, neural parameters, and sequence scaling constraints.
+*   **[Model Scaling Requirements](model-scaling-requirements.md)**: CPU limits, neural parameters, and sequence scaling constraints (written before the GPU, 2026-12-20).
+*   **[VLF Tile Pretraining](vlf-tile-pretraining.md)**: Label-free GPU encoder on Cumiana and ISEE spectrogram tiles; learned vs RoPE positions.
+*   **[Count Target](count-target.md)**: 1-day count scoring, nested Poisson baselines, B1 driver residualization, and the two VLF nulls.
+*   **[ETAS Baseline](etas-baseline.md)**: Space-time ETAS fit and its catalog-only validation against cell rates.
 
 ---
 
 ## 4. Simulation
-*   **[Sandpile Simulation](sandpile-simulation.md)**: CPU-only sandpile model design, terrain structures, sensors, and avalanche features.
+*   **[Sandpile Simulation](sandpile-simulation.md)**: Sandpile model design (Numba CPU kernels), terrain structures, sensors, and avalanche features.
 *   **[Simulation Time Scale](simulation-time-scale.md)**: Time step to physical UTC mapping rules.
 *   **[Signal Shape Comparison](signal-shape-comparison.md)**: Visual diagnostics comparing simulated piezo features against VLF shapes.
 
@@ -45,6 +48,7 @@ Use this as the master directory map for the `docs/` folder. Prefer updating an 
 
 ## 5. Operations
 *   **[Prospective Labeling](prospective-labeling.md)**: Procedure and scheduling for label rollover checks and prospective table refreshes.
+*   **[Development Environment](development-environment.md)**: venv, GPU requirements, systemd units, nightly raw-data backup, and the weekly evaluation timer.
 
 ---
 

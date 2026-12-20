@@ -15,11 +15,16 @@ We wish to exploit more modern machine learning/AI techniques to create a predic
 
 ## Status
 
-Status: the first reproducible synthetic-to-real transfer suite is now running on Italy-scoped data. On a chronological 80/20 holdout for seven-day M2.5+ events in fixed geographic cells, synthetic pretraining reached `0.680722` balanced accuracy and `0.307054` precision, below the historical spatial-rate baseline at `0.686013` and `0.343915`; **no earthquake prediction capability is claimed**.
+Status, 2026-12-20: **no earthquake prediction capability is claimed or demonstrated.**
 
-The current focus is on rolling chronological validation, expanding the synthetic corpus, and collecting enough Cumiana VLF data to obtain both positive and negative target classes. The latest transfer suite contains 79,976 synthetic records and 190 weekly spatial samples; VLF and astronomy remain explicit missing inputs in the real holdout because their validated historical overlap is not yet long enough. See [report.md](docs/report.md), [model-comparison.md](docs/model-comparison.md), and [docs/2026-07-15_elfquake-progress.md](docs/2026-07-15_elfquake-progress.md).
+* **The VLF record restarted on 2026-12-12.** The collector's disk failed, and the Cumiana captures from 2026-06-28 to the failure were lost. Cumiana serves current images only. The receiver's colour scale also changed during the outage, so the live record is a new capture era, `era_4`, with a nightly second copy of all raw data from now on ([findings log](docs/findings-log.md) items 115, 121).
+* **Scoring now uses counts, an ETAS baseline and two nulls.** Fixed-cell targets are scored as 1-day event counts with Poisson deviance. Baselines are the cell rate, recent cell counts plus hour of day, and a space-time ETAS model. ETAS beats stationary cell rates on months of catalog ([Count Target](docs/count-target.md), [ETAS Baseline](docs/etas-baseline.md)). VLF must add skill on top, after hour of day and space weather are fitted out of it, and beyond both a circular-shift and a day-aligned null.
+* **The VLF encoder is pretrained label-free on the GPU.** A masked-patch transformer with rotary positions, trained on Cumiana and ISEE Moshiri spectrogram tiles, beats cheap interpolation baselines and recovers the hour of day better than the raw spectrum ([VLF Tile Pretraining](docs/vlf-tile-pretraining.md)).
+* **On `era_4` so far, VLF adds nothing distinguishable from the nulls.** The record is days old. A weekly job appends one evaluation line, and the first line able to reject anything is expected in early January 2027.
 
-The project also maintains a separate Japan research track using ISEE Moshiri CDF VLF spectra and Japanese seismic catalogs. Japan data is used for scientific comparison and signal-shape analysis only; it is not mixed into the Italy operational scope. See [vlf-japan-isee.md](docs/vlf-japan-isee.md) and [japan-earthquake-vlf-window.md](docs/japan-earthquake-vlf-window.md).
+The project also keeps a separate Japan research track using ISEE Moshiri CDF VLF spectra and Japanese seismic catalogs. Japan data is used for scientific comparison, signal-shape analysis and **label-free** encoder pretraining only. No Japan labels enter the Italy evaluation, and ISEE research-use terms apply. See [vlf-japan-isee.md](docs/vlf-japan-isee.md) and [japan-earthquake-vlf-window.md](docs/japan-earthquake-vlf-window.md).
+
+The earlier synthetic-to-real transfer suite (July 2026) is described in [report.md](docs/report.md) and [model-comparison.md](docs/model-comparison.md).
 
 ### Held-out Transfer Trial Map
 

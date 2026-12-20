@@ -14,7 +14,9 @@ ELFQuake is a research project testing whether seismic, natural VLF radio, and a
 
 ## Current status
 
-The project has a reproducible CPU-only pipeline covering acquisition, normalization, synthetic avalanche simulation, multimodal windows, self-supervised representation learning, and chronological held-out evaluation. **No earthquake prediction capability is currently demonstrated.**
+The project has a reproducible pipeline covering acquisition, normalization, synthetic avalanche simulation, multimodal windows, GPU self-supervised VLF representation learning, count-target scoring against an ETAS baseline, and chronological held-out evaluation. **No earthquake prediction capability is currently demonstrated.**
+
+The live VLF record restarted on 2026-12-12 after a disk failure, as a new capture era. A weekly job re-evaluates it; see the [journal](blog/index.md).
 
 The central research question is whether VLF observations add information beyond seismic history. That question remains open because the real VLF record is still short and sparsely aligned with both positive and negative seismic outcomes.
 
