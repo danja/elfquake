@@ -1,0 +1,15 @@
+[Unit]
+Description=ELFQuake raw-data backup to a second disk
+Documentation=file:/home/danny/github/elfquake/docs/development-environment.md
+
+[Service]
+Type=oneshot
+User=danny
+Group=danny
+WorkingDirectory=/home/danny/github/elfquake
+# Set BACKUP_DEST in /etc/default/elfquake, e.g. a directory on a second disk.
+EnvironmentFile=-/etc/default/elfquake
+ExecStart=/home/danny/github/elfquake/scripts/backup-raw-data.sh
+TimeoutStartSec=6h
+Nice=10
+IOSchedulingClass=idle

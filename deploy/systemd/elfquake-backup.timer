@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly ELFQuake raw-data backup
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=15min
+Persistent=true
+Unit=elfquake-backup.service
+
+[Install]
+WantedBy=timers.target

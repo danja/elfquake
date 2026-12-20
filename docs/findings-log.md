@@ -417,6 +417,30 @@ onward are the detailed findings record.
 
     **(c) Collector failure.** `elfquake-japan-vlf.service` failed on 2026-10-07 with a start timeout during a slow ISEE download (34 min CPU). The timer remains armed. Japan is the research-only side track and does not affect the Italy counts.
 
+115. **The June–December Cumiana record is lost, and the colour scale changed again, 2026-12-20.** The collector machine died during October–November. Its checkout and every capture lived on the `/chalet` disk (`WorkingDirectory=/chalet/github/elfquake` in the old units), and that disk is unreadable. The old system disk and an older desktop SSD hold the unit files but no captures or derived tables. Collection restarted on a new machine on 2026-12-12 (commit `3f47e11`).
+
+    **(a) What is gone.** All Cumiana captures from 2026-06-28 to the failure date, including `era_3` and its 407 full-record transitions at item 114. Every labeled table, model artifact and count in items 96–114 that was derived from those captures can no longer be reproduced. The numbers stand as history; none can be re-run.
+
+    **(b) Online sources checked.** The Wayback Machine holds only sparse snapshots of `last_E-VLF.jpg` in 2026 (13 May, 3 Oct, 10 Oct); that is not a series. `vlf.it` has no archive. `abelian.org` has not come back: Paul Nicholson, who ran it, died in August 2025 (HamSCI), and no successor host for its archive or for `vlf15` was found.
+
+    **(c) Third palette.** `diagnose-vlf-palette-shift.sh` on 367 new captures reports red onset at step `56`, displayed window `-83.2 … -41.1 dB`. That is neither the `era_0` (`59`) nor the `era_3` (`48`) palette. The 3 and 10 Oct Wayback snapshots still read `48`, so the change happened between 2026-10-10 and 2026-12-12: `+8.42 dB` relative to `era_3`, inside an outage again, as in July. A new era, `era_4`, starts at `2026-12-12T17:45:00Z` with zero transitions. Like the earlier ones, it must not be pooled with other eras.
+
+    **(d) Japan.** `elfquake-japan-vlf.service` now fails on every run because `ergsc.isee.nagoya-u.ac.jp` refuses TCP connections on ports 80 and 443, while `www.isee.nagoya-u.ac.jp` answers. The outage is at their end and no change was made. The 2,954 CDF files already pulled are intact.
+
+    **(e) Hardware.** The machine now has an RTX 5070 (12 GB). The CPU-only rule is lifted; see the GPU section of [Next Actions](next-actions.md).
+
+    **(f) First `era_4` count.** The `M≥1.5` catalog was rebuilt from 2026-06-29 (2,574 events), then `refresh-prospective-labels.sh` was run with as-of 2026-12-20T16:52Z. 1-day / `M≥1.5`, `ERA_START=2026-12-12T17:45:00Z`: 275 anchors; labels mature to 2026-12-18; **48 full-record transitions, 10 held out**, 8 of 19 cells two-class. The full-record rate, about 8 per day, is above the `era_3` average of about 5.8; the difference is within what one active week does. The refresh now defaults `ERA_START` to `era_4`.
+
+116. **First GPU runs: label-free tile pretraining, learned vs RoPE position encoding, 2026-12-20.** CUDA PyTorch 2.14.1 on the RTX 5070. Tiles: 373 Cumiana `era_4` (298 train / 74 held out) and 2,007 ISEE Moshiri (1,605 / 402), 64×64, 1–14 kHz ([VLF Tile Pretraining](vlf-tile-pretraining.md)). Masked-patch transformer, 60% mask, 40 epochs, five seeds, time-ordered split per source. Each run took about 30 seconds. **No earthquake labels are involved, and none of this is evidence about earthquakes.**
+
+    **(a) Interpolation explains the first result.** On Cumiana alone, RoPE scored `0.505` skill against the per-row mean, against `0.017` for learned positions. Linear interpolation along frequency, from the visible patches above and below, then reached held-out MSE `0.241` against RoPE's `0.214`: broadband sferics light whole time columns. Against the best of four cheap fills (zero, row mean, time interpolation, frequency interpolation, time+frequency average), RoPE's skill is **`+0.111 ± 0.036`** and learned is **`−0.767 ± 0.037`**. Without the interpolation baselines the first result would have been overstated by a factor of four.
+
+    **(b) Japan pretraining transfers.** Pretrained on Cumiana and Japan together, the same 74 Cumiana held-out tiles (same masks, same per-source normalization) give RoPE skill against the best cheap fill of **`+0.273 ± 0.018`**, against `+0.111 ± 0.036` on Cumiana alone. On Japan held-out tiles it is `+0.492 ± 0.014`. With learned positions the joint model is still below the cheap fills on both sources (`−0.692`, `−0.111`).
+
+    **(c) The diurnal probe does not pass.** Ridge R² for the UTC hour from embeddings: joint RoPE `0.446 ± 0.033`, joint learned `0.425 ± 0.011`, against `0.483` from per-frequency tile means. On Cumiana alone, embeddings score at or below zero against `0.095` for the spectrum (74 held-out tiles cover about 1.5 days, so that probe is weak). Mean-pooled embeddings so far carry less hour information than the raw spectrum.
+
+    **Decision.** RoPE becomes the working default for tile pretraining, and Japan stays in the pretraining corpus. The encoder is not yet usable downstream: it must first match or beat the spectrum baseline on the diurnal probe. Candidates: pooling other than the mean, a longer mask schedule, a contrastive term across time.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside
@@ -465,7 +489,7 @@ reasoning behind current defaults, and several are cited from elsewhere.
 1. Keep docs concise: one current source doc, one simulation doc, one modeling doc, one operations/steps doc, and one report.
 2. Split `tests/test_acquisition_scaffold.py` by subsystem if test maintenance starts slowing changes.
 3. Add chunked sandpile snapshot storage only if larger pretraining runs outgrow current `.npy` sanity snapshots.
-4. Keep optional dependencies CPU-compatible on this system; do not add GPU-only paths.
+4. ~~Keep optional dependencies CPU-compatible on this system; do not add GPU-only paths.~~ Superseded 2026-12-20 by item 115(e): a CUDA GPU is available; keep a CPU fallback on every path.
 
 ## Japan parallel data path
 

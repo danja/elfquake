@@ -1,0 +1,7 @@
+# CUDA PyTorch for the RTX 5070 (Blackwell, sm_120). Needs a CUDA 12.8+ build;
+# the driver here reports CUDA 13.5. Install before requirements-optional.txt:
+#   pip install -r requirements-gpu.txt
+#   pip install -r requirements-optional.txt
+# Every model path must still run on CPU.
+--index-url https://download.pytorch.org/whl/cu130
+torch

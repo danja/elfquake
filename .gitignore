@@ -43,6 +43,7 @@ data/derived/**/*.mp4
 data/derived/**/*.wav
 data/derived/**/*.npy
 data/derived/**/*.npz
+data/derived/**/*.pt
 data/derived/**/*.png
 data/derived/**/*.nc
 data/derived/**/*.parquet

@@ -345,3 +345,20 @@ the reading rules in `docs/next-actions.md`: never quote a single-seed
 transformer score. More generally: before concluding anything from the
 difference between two runs, establish the spread *within* one configuration —
 otherwise the comparison is between two draws from an unmeasured distribution.
+
+## 2026-12-20 — Six months of raw captures kept on one disk
+
+**What happened.** The `/chalet` disk on the collector machine failed. It held
+the only copy of every Cumiana capture from 2026-06-28 onward, so `era_3` and
+every derived table built from it are gone (findings-log item 115).
+
+**Root cause.** `data/raw` is git-ignored, which is correct for its size, but
+nothing replaced git as a second copy. The rule "store raw source records
+unchanged" was followed. The other half of it, that a raw record which cannot be
+re-fetched must exist in more than one place, was never written down. Cumiana
+serves current images only, so a capture that is not kept is gone for good.
+
+**Prevention.** `scripts/backup-raw-data.sh` and the `elfquake-backup` timer
+copy `data/raw` to a second disk every night, and the "after each data refresh"
+checks in `docs/next-actions.md` now include the backup's age. More
+generally: for every source that cannot be re-fetched, name the second copy.

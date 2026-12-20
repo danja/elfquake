@@ -9,5 +9,6 @@ h5py
 zarr
 pyvista
 
-# Optional CPU neural baseline. Install a CPU build in the project venv.
+# Neural models. For the CUDA build on this machine install requirements-gpu.txt
+# first; pip then keeps that build. A plain install gets whatever PyPI serves.
 torch

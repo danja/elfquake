@@ -99,15 +99,15 @@ If repairing an existing venv after NumPy was upgraded too far for Numba, reinst
 pip install --upgrade --force-reinstall --no-cache-dir -r requirements-optional.txt
 ```
 
-Numba `0.65.1` requires `numpy<2.5`; do not let `pip` upgrade NumPy to `2.5.x` until Numba support catches up.
+Numba requires `numpy<2.5`; do not let `pip` upgrade NumPy to `2.5.x` until Numba support catches up.
 
 Run project commands with the venv activated when using optional simulation or visualization dependencies.
 
-CPU PyTorch may be used for neural model baselines in the venv. Keep these paths CPU-only on the current system and preserve swappable model backends.
+PyTorch with CUDA is installed in the venv (RTX 5070, 12 GB; see `requirements-gpu.txt`). Choose the device at run time (`cuda` when available, else `cpu`) and keep every path runnable on CPU. Preserve swappable model backends.
 
 ## Simulation Environment
 
-The current system has no GPU. Keep sandpile simulation and related smoke tests CPU-only, using Numba CPU kernels. Do not add CUDA, CuPy, or GPU-only ML dependencies unless the runtime target changes.
+The system has a CUDA GPU (RTX 5070, 12 GB). Sandpile simulation stays on Numba CPU kernels unless the synthetic route reopens (log items 55-62); smoke tests must still pass on CPU. Do not add GPU-only dependencies without a CPU fallback.
 
 ## Simulation Code Practices
 

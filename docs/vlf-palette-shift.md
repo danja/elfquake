@@ -234,3 +234,20 @@ Not settled:
 
 Nothing in this section supports any claim about earthquake-related VLF
 signals.
+
+## A third palette, `era_4` (2026-12-20)
+
+After the collector disk failure and restart ([log item 115](findings-log.md)),
+367 captures from `2026-12-12T17:45:00Z` all read:
+
+| Variant | Solid-red onset | Displayed dB window | Evidence |
+| --- | --- | --- | --- |
+| `era_0` palette | step `59` | `-80.0` … `-37.9` | 277 captures, to 2026-07-06 |
+| `era_3` palette | step `48` | `-91.6` … `-49.5` | to 2026-10-07 locally; Wayback snapshots 2026-10-03 and 2026-10-10 |
+| `era_4` palette | step `56` | `-83.2` … `-41.1` | all captures from 2026-12-12 |
+
+The change from `era_3` is 8 steps, `+8.42 dB`, upward this time, and it falls
+somewhere between 2026-10-10 and 2026-12-12. Both changes so far fell inside
+collector outages, so the exact dates are unknown. The same rules apply: do not
+pool `era_4` pixel features with any other era, and decode to absolute dB before
+comparing levels across eras.

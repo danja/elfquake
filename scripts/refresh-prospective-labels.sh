@@ -152,7 +152,8 @@ if [[ -f "$M15_EVENTS" ]]; then
 fi
 
 # The count that must precede any score (docs/next-actions.md).
-ERA_START="${ERA_START:-2026-07-28T08:51:25Z}" ./scripts/count-label-transitions.sh \
+# era_4 starts at the third palette (findings-log item 115); era_3 is lost.
+ERA_START="${ERA_START:-2026-12-12T17:45:00Z}" ./scripts/count-label-transitions.sh \
   data/derived/multimodal/all_italy.spatial_vlf_image_windows.labeled.csv "7-day / M>=2.5" \
   data/derived/multimodal/all_italy.spatial_vlf_image_windows.h1m15.labeled.csv "1-day / M>=1.5" \
   || true

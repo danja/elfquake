@@ -14,6 +14,7 @@ from elfquake.cli_commands.sources import register_source_commands
 from elfquake.cli_commands.synthetic import register_synthetic_commands
 from elfquake.cli_commands.torch_experiments import register_torch_experiment_commands
 from elfquake.cli_commands.visualization import register_visualization_commands
+from elfquake.cli_commands.vlf_tiles import register_vlf_tile_commands
 
 
 def register_commands(subparsers: _SubParsersAction) -> None:
@@ -26,4 +27,5 @@ def register_commands(subparsers: _SubParsersAction) -> None:
     register_sandpile_commands(subparsers)
     register_synthetic_commands(subparsers)
     register_piezo_commands(subparsers)
+    register_vlf_tile_commands(subparsers)
     register_visualization_commands(subparsers)

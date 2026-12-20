@@ -53,6 +53,23 @@ sudo systemctl enable --now elfquake.service
 sudo systemctl enable --now elfquake-prospective.timer
 ```
 
+### Raw-data backup
+
+`data/raw` is git-ignored and Cumiana serves current images only, so a capture
+that exists on one disk exists once. The `/chalet` disk failure lost six months
+of captures this way (`MISTAKES.md`, 2026-12-20). The backup timer copies
+`data/raw` nightly to `BACKUP_DEST`, append-only, and refuses a destination that
+is missing or on the same device as the source.
+
+```sh
+# in /etc/default/elfquake
+BACKUP_DEST=/media/danny/<second-disk>/elfquake-backup
+sudo cp deploy/systemd/elfquake-backup.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now elfquake-backup.timer
+cat "$BACKUP_DEST/elfquake-raw.last-backup"   # age of the last good copy
+```
+
 ### Supervision and Logs
 ```sh
 systemctl status elfquake.service

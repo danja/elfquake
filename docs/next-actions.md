@@ -168,7 +168,7 @@ decision rule down now, and record how many variants have already been tried.
 
 ## The blocking constraint
 
-**Held-out label variation, not features, model capacity, or CPU time.**
+**Held-out label variation, not features, model capacity, or compute.**
 
 The fixed-cell target uses 30-minute anchors against a multi-day horizon, so
 consecutive target windows for one cell overlap by more than 99% and the rows
@@ -177,68 +177,80 @@ cell's label *changes* between consecutive anchors, and every report now prints
 that count before any score
 ([log item 103](findings-log.md), [Target Design](target-design.md)).
 
-Current counts, held out:
+**2026-12-20: the record restarted.** The collector's disk failed and every
+Cumiana capture from 2026-06-28 to the failure is gone, `era_3` with it
+([log item 115](findings-log.md)). The new captures carry a third colour scale
+(`+8.42 dB` against `era_3`), so the only usable era is **`era_4`, from
+`2026-12-12T17:45:00Z`**, and its count starts from zero. The `era_3` figures
+below are history and cannot be re-run.
 
-Measured 2026-09-04, `era_3`, by `./scripts/count-label-transitions.sh`. **Re-measured 2026-10-07: 67 held out for the 1-day / `M≥1.5` design and 8 for 7-day / `M≥2.5`, but the holdout window moved, so the figures are not comparable with the table below ([log item 114](findings-log.md)).**
-
-| Partition | Transitions | Two-class cells |
+| Partition | Transitions | Status |
 | --- | --- | --- |
-| 1-day / `M≥1.5` (current design) | **41** | 13 of 19 |
-| 7-day / `M≥2.5` (design used until 2026-08-27) | 4 | 4 of 19 |
-| `era_0` (2026-06-28 to 2026-07-06) | 1 | 1 of 19 |
+| `era_4` (from 2026-12-12), 1-day / `M≥1.5`, held out (2026-12-20) | **10** (48 full-record, 8 of 19 cells two-class) | the only live era |
+| `era_3`, 1-day / `M≥1.5`, held out (2026-09-04) | 41 | lost, not reproducible |
+| `era_3`, full record (2026-10-07) | 407 | lost, not reproducible |
 
-At 41 a swing of ten points is still noise, and the two capture eras cannot be
-pooled because a `17.9 dB` receiver-level step separates them
-([log item 96](findings-log.md), [Cumiana Colour-Scale Change](vlf-palette-shift.md)).
-No modality can be tested until this number reaches the low hundreds inside a
-single era.
+No modality can be tested until the held-out count reaches the low hundreds
+inside a single era. Era boundaries come from palette changes, which so far have
+both happened during collector outages
+([Cumiana Colour-Scale Change](vlf-palette-shift.md)).
 
-**This is no longer purely a matter of calendar time.** Until 2026-08-27 that
-claim was made against a design carrying 2 held-out transitions in `era_3`;
-changing the horizon and the magnitude threshold moved it to 31 in an afternoon
-([log item 110](findings-log.md)). Waiting is still the largest remaining lever,
-but options A3, A4 and A5 above have not been tried and each one addresses this
-constraint directly.
-
-**How much calendar time.** The 2026-08-27 projection has now been checked
-against eight days of outturn and it holds: it predicted `1.09` held-out
-transitions per day and the record delivered `1.25`, taking `era_3` from 31 to
-**41**. Extrapolating from 41 at the observed rate:
-
-| Held-out transitions | Reached around | If the old 7-day / `M≥2.5` design had been kept |
-| --- | --- | --- |
-| 100 | **2026-10-21** | 2026-12-14 |
-| 200 | **2027-01-14** | 2027-05-04 |
-
-This assumes `era_3` stays unbroken. A collector outage or a third palette
-variant starts a new era and resets the count.
-
-This assumes `era_3` stays unbroken. A collector outage or a third palette
-variant starts a new era and resets the count, which is why the palette check
-below is run after every refresh rather than occasionally.
+**How much calendar time.** `era_3` delivered about `1.1`–`1.25` held-out
+transitions per day under the 1-day / `M≥1.5` design. At that rate, counting from
+2026-12-12, 100 held-out transitions arrive around **March 2027** and 200 around
+**June 2027**, provided `era_4` stays unbroken. Options A3 and A4 change the unit
+of evidence and are the way to shorten this.
 
 ## Now
 
-1. **Keep collecting.** `elfquake-prospective.timer` every 30 minutes for VLF
-   and INGV, `elfquake-space-weather.timer` daily for the geomagnetic and solar
-   archives, `elfquake-japan-vlf.timer` for the research-only Japan track. This
-   is the only action that moves the blocking constraint.
-2. **Write to the Cumiana operator. This is now the highest-value single
-   action available and it carries three questions, not one.** (a) Did receiver
-   gain change between 2026-07-06 and 2026-07-11? Images alone cannot separate a
-   front-end gain reduction from a quieter ionosphere
-   ([log item 105(c)](findings-log.md)). (b) Does any archive of past
-   spectrograms exist? `abelian.org` is gone and `vlf.it` serves current images
-   only, so this is the only remaining route to historical VLF and therefore to
-   A5. (c) Are raw samples available in any form? The `vlf15` stream died with
-   `abelian.org`, and raw samples are what B3 needs to end the capture-era
-   problem ([log item 111](findings-log.md)).
+1. **Keep collecting, and keep a second copy.** `elfquake-prospective.timer`
+   every 30 minutes for VLF and INGV, `elfquake-space-weather.timer` daily.
+   `elfquake-backup.timer` copies `data/raw` nightly to `/backup/elfquake`
+   (ORICO disk, installed 2026-12-20, Japan excluded as re-fetchable). Check
+   `/backup/elfquake/elfquake-raw.last-backup` after each refresh
+   ([Development Environment](development-environment.md)). An off-site copy
+   is still open.
+2. **Write to the Cumiana operator.** (a) Did receiver gain or display range
+   change around 2026-07-06 to 07-11 and again between 2026-10-10 and 12-12?
+   (b) Does any archive of past spectrograms exist, in particular for
+   July–December 2026? This is now the only route back to the lost record.
+   (c) Are raw samples available in any form (B3)?
 3. **Re-run `./scripts/diagnose-vlf-palette-shift.sh` after each capture
-   refresh.** A third palette variant would split the record again.
-4. **Re-run the fixed-cell evaluation through the
-   `elfquake-fixed-cell-evaluation` skill when one era reaches held-out
-   transitions in the low hundreds** — and not before. The skill pins the
-   as-of and catalog-end stamps so a run is reproducible.
+   refresh.** Another palette variant would split `era_4`.
+4. **Use the GPU on label-free work while `era_4` accrues** (next section). None
+   of it can produce a result on its own; it prepares the encoder that the first
+   adequately powered evaluation will use.
+5. **Japan:** `ergsc.isee.nagoya-u.ac.jp` has refused connections since at least
+   2026-12-20, so the unit fails on every run. Nothing to fix locally. The 2,954
+   CDF files already pulled remain usable for pretraining (research-use only).
+6. **Re-run the fixed-cell evaluation through the
+   `elfquake-fixed-cell-evaluation` skill when `era_4` reaches held-out
+   transitions in the low hundreds** — and not before.
+
+## GPU work (RTX 5070, 12 GB, from 2026-12-20)
+
+The GPU does not move the blocking constraint. It makes the label-free routes
+cheap. In order:
+
+1. **Environment. Done 2026-12-20:** CUDA PyTorch 2.14.1, device chosen at run
+   time, CPU fallback.
+2. **C4 tile encoder. First runs done 2026-12-20**
+   ([log item 116](findings-log.md)). RoPE beats every cheap fill, learned
+   positions do not, and Japan pretraining lifts Cumiana skill from `0.11` to
+   `0.27`. **Open:** the embeddings do not yet recover the UTC hour as well as
+   the raw spectrum does (`0.45` against `0.48`). Fix that before any downstream
+   use: try other pooling, a contrastive term across time, longer training.
+3. **Re-run after each week of `era_4`.** `SOURCES="cumiana japan"
+   POSITION=rope ./scripts/run-vlf-tile-pretraining.sh`. Read
+   `skill_vs_best_cheap_by_source.cumiana`, never the pooled figure.
+4. **B1 and B2 on the embeddings.** Regress out the diurnal, F10.7 and Kp terms;
+   extract per-transmitter terminator times. Keep the head small (C3).
+5. **Cheap rigour.** Seed ensembles of 20 or more, and circular-shift nulls with
+   hundreds of draws.
+
+**How to read it.** An embedding is better only if the small downstream model,
+on held-out `era_4` data with matched seeds, beats the summary-statistic
+features. The transition count is printed first, as for every score.
 
 ## After each data refresh
 
