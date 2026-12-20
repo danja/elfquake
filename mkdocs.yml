@@ -103,6 +103,7 @@ nav:
       - Model candidates: model-candidates.md
       - VLF tile pretraining: vlf-tile-pretraining.md
       - Count target: count-target.md
+      - ETAS baseline: etas-baseline.md
       - Modeling strategy: modeling-strategy.md
       - Model interface shape: model-interface-shape.md
       - Model comparison: model-comparison.md

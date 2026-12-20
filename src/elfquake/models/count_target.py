@@ -54,6 +54,10 @@ import numpy as np
 from elfquake.features.common import parse_utc
 
 RECENT_DAYS = (1, 7, 30)
+# ETAS is fitted on the whole M>=1.5 catalog (from its first day), with the
+# first two weeks as burn-in history that triggers but is not scored.
+ETAS_ORIGIN_UTC = "2026-06-29T00:00:00Z"
+ETAS_BURN_IN_DAYS = 14.0
 IMAGE_PREFIX = "vlf_image_"
 # Columns about files rather than spectrogram content (log item 110).
 IMAGE_BOOKKEEPING = {"vlf_image_source_file", "vlf_image_captured_at_utc", "vlf_image_feature_count"}
@@ -74,6 +78,8 @@ def evaluate_count_target(
     ridge: float = 1.0,
     seed: int = 42,
     controls: tuple[str, ...] = ("hour",),
+    baseline: str = "clustering",
+    etas_device: str = "auto",
 ) -> dict[str, object]:
     rows = [
         row for row in _read_csv(labeled_csv)
@@ -114,11 +120,43 @@ def evaluate_count_target(
     )
 
     control_x, control_names = _controls(anchors, controls)
-    base = np.concatenate(
-        [recent, np.broadcast_to(control_x[:, None, :], (len(anchors), len(cells), control_x.shape[1]))],
-        axis=2,
-    )
-    real = _fit_and_score(counts, base, vlf, train_anchor, holdout_anchor, ridge)
+    control_cells = np.broadcast_to(control_x[:, None, :], (len(anchors), len(cells), control_x.shape[1]))
+    clustering_x = np.concatenate([recent, control_cells], axis=2)
+    comparison = {"clustering": _fit_and_score(counts, clustering_x, vlf, train_anchor, holdout_anchor, ridge)}
+
+    expected = None
+    etas_summary = None
+    if baseline in ("etas", "clustering_etas"):
+        etas_counts, etas_summary = _etas_expected(
+            anchors, cells, cell_centre, events_csv, target_magnitude_min, holdout_start, etas_device
+        )
+        comparison["etas"] = _fit_and_score(
+            counts, np.ascontiguousarray(control_cells), vlf, train_anchor, holdout_anchor, ridge,
+            name="etas", expected=etas_counts,
+        )
+        # ETAS as a covariate on top of the cell-mean offset and recent counts.
+        # ETAS alone is calibrated on months of catalog; the cell mean on the
+        # current era. The covariate form lets each contribute what it knows.
+        etas_feature = np.log(np.clip(etas_counts, 1e-6, None))[..., None]
+        clustering_etas_x = np.concatenate([clustering_x, etas_feature], axis=2)
+        comparison["clustering_etas"] = _fit_and_score(
+            counts, clustering_etas_x, vlf, train_anchor, holdout_anchor, ridge, name="clustering_etas",
+        )
+        if baseline == "etas":
+            base_x, name, expected = np.ascontiguousarray(control_cells), "etas", etas_counts
+        else:
+            base_x, name = clustering_etas_x, "clustering_etas"
+    elif baseline == "clustering":
+        base_x, name = clustering_x, "clustering"
+    else:
+        raise ValueError(f"unknown baseline {baseline!r}")
+
+    def score(features):
+        return _fit_and_score(
+            counts, base_x, features, train_anchor, holdout_anchor, ridge, name=name, expected=expected
+        )["vlf_increment"]
+
+    real = comparison[name]
     real_increment = real["vlf_increment"]
 
     # Null 1: circular shift by any offset of at least 10% of the record.
@@ -127,16 +165,11 @@ def evaluate_count_target(
     any_offset = []
     for _ in range(shifts):
         offset = int(rng.integers(low, len(anchors) - low)) if len(anchors) > 2 * low else 1
-        any_offset.append(_fit_and_score(
-            counts, base, np.roll(vlf, offset, axis=0), train_anchor, holdout_anchor, ridge
-        )["vlf_increment"])
+        any_offset.append(score(np.roll(vlf, offset, axis=0)))
 
     # Null 2: shift by whole days only, so each anchor keeps VLF from the same
     # time of day. A diurnal artifact survives this null; a precursor does not.
-    day_aligned = [
-        _fit_and_score(counts, base, shifted, train_anchor, holdout_anchor, ridge)["vlf_increment"]
-        for shifted in _day_shifted(vlf, anchors)
-    ]
+    day_aligned = [score(shifted) for shifted in _day_shifted(vlf, anchors)]
     report = {
         "schema": "elfquake.count_target.v1",
         "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -152,8 +185,11 @@ def evaluate_count_target(
         "evidence": evidence,
         "vlf_source": vlf_source,
         "vlf_features": vlf_names,
+        "baseline": name,
         "deviance": real["deviance"],
         "gain_vs_cell_mean": real["gain_vs_cell_mean"],
+        "baseline_comparison": {key: value["deviance"] for key, value in comparison.items()},
+        "etas": etas_summary,
         "controls": control_names,
         "vlf_increment": round(real_increment, 6),
         "vlf_null_any_offset": _null_summary(any_offset, real_increment),
@@ -166,6 +202,43 @@ def evaluate_count_target(
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
+
+
+def _etas_expected(anchors, cells, cell_centre, events_csv, magnitude_min, holdout_start, device):
+    """ETAS fitted on events before the holdout; expected 1-day counts per anchor and cell."""
+    from elfquake.models.etas import Projection, days_since, fit_etas, read_catalog
+
+    rectangles_deg = [cell_centre[j] for j in range(len(cells))]
+    latitudes = [c[0] for c in rectangles_deg]
+    longitudes = [c[1] for c in rectangles_deg]
+    projection = Projection(float(np.mean(latitudes)), float(np.mean(longitudes)))
+    times, lat, lon, mag = read_catalog(
+        events_csv, magnitude_min=magnitude_min, rectangles_deg=rectangles_deg,
+        origin_utc=ETAS_ORIGIN_UTC,
+    )
+    fit_end = float(days_since(ETAS_ORIGIN_UTC, [holdout_start])[0])
+    model = fit_etas(
+        times=times, latitudes=lat, longitudes=lon, magnitudes=mag, m0=magnitude_min,
+        fit_start=ETAS_BURN_IN_DAYS, fit_end=fit_end, projection=projection, device=device,
+    )
+    # Forecasts condition on the whole catalog up to each anchor, not only on
+    # events before the fit cut-off: parameters are frozen, history is not.
+    model.times, model.x, model.y, model.magnitudes = (
+        times, *projection.xy(lat, lon), mag
+    )
+    model.background_weights = _extend_weights(model.background_weights, len(times))
+    rectangles = [projection.cell_rectangle(*cell) for cell in rectangles_deg]
+    expected = model.expected_counts(
+        anchor_days=days_since(ETAS_ORIGIN_UTC, anchors), horizon_days=1.0, rectangles=rectangles
+    )
+    return expected, model.summary()
+
+
+def _extend_weights(weights, length):
+    """Background weights for events after the fit cut-off: the fitted mean."""
+    if len(weights) >= length:
+        return weights[:length]
+    return np.concatenate([weights, np.full(length - len(weights), float(weights.mean()))])
 
 
 def _null_summary(values, real):
@@ -216,7 +289,14 @@ def _day_shifted(vlf, anchors):
     return out
 
 
-def _fit_and_score(counts, recent, vlf, train_anchor, holdout_anchor, ridge):
+def _fit_and_score(counts, base_x, vlf, train_anchor, holdout_anchor, ridge, name="clustering",
+                   expected=None):
+    """Score `cell_mean`, `<name>` and `<name>_vlf` on held-out rows.
+
+    Without `expected`, `<name>` is the cell-mean offset plus `base_x`. With
+    `expected` (ETAS expected counts), the offset is log(expected) instead,
+    `base_x` holds only controls, and `<name>_raw` scores ETAS as it stands.
+    """
     anchors, cells = counts.shape
     observed = np.isfinite(counts)
     train = observed & train_anchor[:, None]
@@ -225,24 +305,29 @@ def _fit_and_score(counts, recent, vlf, train_anchor, holdout_anchor, ridge):
     cell_rate = np.array([
         (counts[train[:, j], j].sum() + 0.5) / (train[:, j].sum() + 1.0) for j in range(cells)
     ])
-    offset = np.broadcast_to(np.log(cell_rate)[None, :], counts.shape)
+    cell_offset = np.broadcast_to(np.log(cell_rate)[None, :], counts.shape)
+    offset = cell_offset if expected is None else np.log(np.clip(expected, 1e-6, None))
 
-    clustering_x = recent
     vlf_x = np.broadcast_to(vlf[:, None, :], (anchors, cells, vlf.shape[1])) if vlf.size else None
-    full_x = np.concatenate([clustering_x, vlf_x], axis=2) if vlf_x is not None else clustering_x
-    # "clustering" now means recent counts plus any controls (hour, trend).
+    full_x = np.concatenate([base_x, vlf_x], axis=2) if vlf_x is not None else base_x
 
     y_train, y_hold = counts[train], counts[holdout]
-    deviance = {"cell_mean": _poisson_deviance(y_hold, np.exp(offset[holdout]))}
-    for name, x in (("clustering", clustering_x), ("clustering_vlf", full_x)):
+    deviance = {"cell_mean": _poisson_deviance(y_hold, np.exp(cell_offset[holdout]))}
+    if expected is not None:
+        deviance[f"{name}_raw"] = _poisson_deviance(y_hold, np.exp(offset[holdout]))
+    for label, x in ((name, base_x), (f"{name}_vlf", full_x)):
+        if x.shape[2] == 0:
+            weights = _fit_poisson(np.zeros((y_train.size, 0)), y_train, offset[train], ridge)
+            deviance[label] = _poisson_deviance(y_hold, np.exp(offset[holdout] + weights[0]))
+            continue
         x_train, x_hold = _standardize(x[train], x[holdout])
         weights = _fit_poisson(x_train, y_train, offset[train], ridge)
-        deviance[name] = _poisson_deviance(y_hold, np.exp(offset[holdout] + x_hold @ weights[1:] + weights[0]))
+        deviance[label] = _poisson_deviance(y_hold, np.exp(offset[holdout] + x_hold @ weights[1:] + weights[0]))
     base = deviance["cell_mean"]
     return {
         "deviance": {k: round(v, 6) for k, v in deviance.items()},
         "gain_vs_cell_mean": {k: round(base - v, 6) for k, v in deviance.items() if k != "cell_mean"},
-        "vlf_increment": deviance["clustering"] - deviance["clustering_vlf"],
+        "vlf_increment": deviance[name] - deviance[f"{name}_vlf"],
     }
 
 

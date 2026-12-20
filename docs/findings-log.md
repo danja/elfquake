@@ -466,6 +466,18 @@ onward are the detailed findings record.
 
     **Decision.** A3 is the scoring path for the fixed-cell design from now on, and binary flips remain a secondary report. The reading rule is in [Count Target](count-target.md): print the evidence first, clear both nulls, check several encoder seeds, and keep hour of day in the baseline.
 
+119. **C1: ETAS is a valid baseline on the catalog; on `era_4` it changes nothing yet, 2026-12-20.** New `etas.py` ([ETAS Baseline](etas-baseline.md)): space–time ETAS fitted by maximum likelihood with torch on the GPU (about 13 s for 1,400 events), forecasting 1-day cell counts as background plus first-generation triggering.
+
+    **(a) Two fitting failures, both fixed.** With Omori normalized over infinite time, `p` ran to 1.000 and `K` to 1.7×10¹², because the two are not separately identifiable as `p → 1`. The fix is to normalize over 365 days. On a synthetic catalog with no clustering, the unbounded fit diverged to infinity; all parameters are now bounded by sigmoid transforms. The real fit sits inside the bounds and did not change.
+
+    **(b) Catalog-only check: ETAS beats stationary cell rates.** Fitted to 2026-10-01 and forecasting 80 daily windows (703 events), deviance per cell-day is `1.037` against `1.152`, a gain of **`0.115` [0.041, 0.184]** (95% weekly block bootstrap). Fitted to 2026-11-01, over 49 days and 416 events: **`0.106` [0.042, 0.156]**. Branching ratio 0.50–0.55, background fraction about 0.58, `p ≈ 0.94`. Forecasts run about 20% low (no in-window cascades).
+
+    **(c) On `era_4`, ETAS alone loses to the cell mean** (`0.792` against `0.711`). The cell mean is fitted on the same era's first six days, so it knows which cells are busy this week; ETAS underpredicts an active sequence in `cell_04` (observed 2.5 events a day, forecast 0.72). As a covariate on top of recent counts and hour (`clustering_etas`), it gives `0.588` against `0.580` without it: no gain on 20 held-out count changes.
+
+    **(d) VLF on top of `clustering_etas`: `+0.0124`, not evidence.** The largest of 200 any-offset nulls reaches `+0.012411`, and the day-aligned null still has only 5 shifts. Same reading as item 118.
+
+    **Decision.** `clustering_etas` is the default count-target baseline. The ETAS fit is re-run on each evaluation using events before the holdout only. Cascading the forecast (simulation or a 1/(1−n) correction) is a known improvement and not yet needed.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside

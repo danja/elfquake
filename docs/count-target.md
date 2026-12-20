@@ -20,7 +20,9 @@ Nested Poisson models, scored by mean Poisson deviance on held-out rows:
 | --- | --- |
 | `cell_mean` | Each cell's training mean. The base-rate control |
 | `clustering` | `cell_mean` offset + log counts in the cell over the past 1, 7 and 30 days + controls (hour of day by default) |
-| `clustering_vlf` | `clustering` + VLF features (summary image features, or PCA of tile embeddings) |
+| `etas` | ETAS forecast as the offset, plus hour ([ETAS Baseline](etas-baseline.md)) |
+| `clustering_etas` | `clustering` + log ETAS forecast as a covariate. **Default in the script** |
+| `<baseline>_vlf` | the chosen baseline + VLF features (summary image features, or PCA of tile embeddings) |
 
 A training row is kept only if its target window ends at or before the first
 held-out anchor. Standardized features are clipped to ±5.

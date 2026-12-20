@@ -56,7 +56,23 @@ def register_vlf_tile_commands(subparsers: _SubParsersAction) -> None:
     count.add_argument("--shifts", type=int, default=200)
     count.add_argument("--control", action="append", choices=["hour", "trend"],
                        help="baseline nuisance terms; default hour")
+    count.add_argument("--baseline", default="clustering", choices=["clustering", "etas", "clustering_etas"],
+                       help="what VLF must add to: recent counts, ETAS alone, or recent counts + ETAS")
+    count.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"],
+                       help="device for the ETAS fit")
     count.set_defaults(func=_evaluate_count)
+
+    etas = subparsers.add_parser("check-etas-catalog")
+    etas.add_argument("--events", type=Path, required=True)
+    etas.add_argument("--out", type=Path, required=True)
+    etas.add_argument("--magnitude-min", type=float, default=1.5)
+    etas.add_argument("--origin", default="2026-06-29T00:00:00Z")
+    etas.add_argument("--burn-in-days", type=float, default=14.0)
+    etas.add_argument("--fit-end", required=True)
+    etas.add_argument("--test-end", required=True)
+    etas.add_argument("--cell-degrees", type=float, default=1.5)
+    etas.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"])
+    etas.set_defaults(func=_check_etas)
 
 
 def _build_cumiana(args: Namespace) -> int:
@@ -106,6 +122,7 @@ def _evaluate_count(args: Namespace) -> int:
         target_magnitude_min=args.target_magnitude_min, vlf_source=args.vlf_source,
         embeddings_csv=args.embeddings, embedding_components=args.embedding_components,
         shifts=args.shifts, controls=tuple(args.control) if args.control else ("hour",),
+        baseline=args.baseline, etas_device=args.device,
     )
     evidence = report["evidence"]
     print(
@@ -114,9 +131,36 @@ def _evaluate_count(args: Namespace) -> int:
         f"events {evidence['holdout_events_in_cells']} in {evidence['holdout_cells_with_events']} cells"
     )
     print(f"controls: {report['controls']}  vlf: {args.vlf_source} ({len(report['vlf_features'])} features)")
-    print(f"deviance: {report['deviance']}")
+    if report.get("etas"):
+        etas = report["etas"]
+        print(f"etas: branching {etas['branching_ratio']}  background {etas['background_fraction']}  "
+              f"params {etas['parameters']}")
+    print(f"baseline comparison: {report['baseline_comparison']}")
+    print(f"deviance ({report['baseline']}): {report['deviance']}")
     print(f"vlf increment: {report['vlf_increment']}")
     print(f"null any-offset: {report['vlf_null_any_offset']}")
     print(f"null day-aligned: {report['vlf_null_day_aligned']}")
+    print(f"output: {args.out}")
+    return 0
+
+
+def _check_etas(args: Namespace) -> int:
+    from elfquake.models.etas import catalog_check
+    from elfquake.models.real_transfer_trial import _cells
+
+    cells = [(lat, lon, args.cell_degrees) for lat, lon in _cells(args.cell_degrees)]
+    report = catalog_check(
+        events_csv=args.events, cells_deg=cells, magnitude_min=args.magnitude_min,
+        origin_utc=args.origin, burn_in_days=args.burn_in_days, fit_end_utc=args.fit_end,
+        test_end_utc=args.test_end, device=args.device,
+    )
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"test: {report['test_days']} days, {report['test_events']} events, "
+          f"{report['test_cell_days_with_events']} cell-days with events")
+    print(f"deviance: {report['deviance']}")
+    print(f"etas gain per cell-day: {report['etas_gain_per_cell_day']}")
+    print(f"mean daily total: {report['mean_daily_total']}")
+    print(f"etas: {report['etas']['parameters']}  branching {report['etas']['branching_ratio']}")
     print(f"output: {args.out}")
     return 0

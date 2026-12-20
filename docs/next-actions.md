@@ -19,8 +19,8 @@ than the rest: C2 retired three numbers this project had written up as results.
 
 **Done:** A1, A2 (2026-08-27), A5 (2026-08-27, route closed), C2 (2026-09-04).
 **Blocked:** B3, by the same dead host as A5.
-**Done:** A3 machinery (2026-12-20, [log item 118](findings-log.md)); C4 first encoder (items 116–117).
-**Open and untried:** A4, B1, B2, B4, C1, C3, C5.
+**Done:** A3 machinery (2026-12-20, [log item 118](findings-log.md)); C4 first encoder (items 116–117); C1 ETAS (item 119).
+**Open and untried:** A4, B1, B2, B4, C3, C5.
 
 ### A. Buy evidence without waiting
 
@@ -204,10 +204,10 @@ of evidence and are the way to shorten this.
 
 ## Now
 
-0. **In progress (2026-12-20): C1, an ETAS baseline.** Fit ETAS to the `M≥1.5`
-   catalog from 2026-06-29 and use its expected cell counts in place of the
-   crude recent-count terms in `evaluate-count-target`. VLF is then tested on
-   top of ETAS. Journal: `docs/blog/posts/2026-12-20-restart-gpu-and-counts.md`.
+0. **C1 done 2026-12-20** ([log item 119](findings-log.md)). On the catalog
+   alone, ETAS beats stationary cell rates (`+0.11` deviance per cell-day, CI
+   excludes zero). It is now part of the default count-target baseline
+   (`clustering_etas`).
 1. **Keep collecting, and keep a second copy.** `elfquake-prospective.timer`
    every 30 minutes for VLF and INGV, `elfquake-space-weather.timer` daily.
    `elfquake-backup.timer` copies `data/raw` nightly to `/backup/elfquake`
