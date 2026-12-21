@@ -87,6 +87,42 @@ class CountTargetTests(unittest.TestCase):
         # exactly at the first held-out anchor does not overlap it: 47 are dropped.
         self.assertEqual(report["train_anchors"], int(12 * 48 * 0.8) - 47)
 
+    def test_null_shifts_refit_the_residualization(self) -> None:
+        """Log item 125: residualizing once, on the real alignment only, made the
+        nulls reject pure noise 16-18% of the time. Every shift must refit it."""
+        from unittest import mock
+
+        import elfquake.models.count_target as ct
+
+        calls = []
+        original = ct._residualize_vlf
+
+        def counting(*args, **kwargs):
+            calls.append(1)
+            return original(*args, **kwargs)
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(ct, "_residualize_vlf", counting):
+            labeled, events = _write_fixture(Path(tmp), vlf_leads=False)
+            report = evaluate_count_target(
+                labeled_csv=labeled, events_csv=events, out_path=Path(tmp) / "r.json",
+                vlf_source="image", shifts=10, residualize=True, residual_drivers="hour",
+            )
+        day_shifts = report["vlf_null_day_aligned"]["shifts"]
+        # real features + report + every any-offset and day-aligned shift
+        self.assertEqual(len(calls), 2 + 10 + day_shifts)
+        self.assertIn("p_value", report["vlf_null_any_offset"])
+
+    def test_regional_scope_sums_cells(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            labeled, events = _write_fixture(Path(tmp), vlf_leads=True)
+            report = evaluate_count_target(
+                labeled_csv=labeled, events_csv=events, out_path=Path(tmp) / "r.json",
+                vlf_source="image", shifts=20, target_scope="regional",
+            )
+        self.assertEqual(report["target_scope"], "regional")
+        self.assertIn("holdout_regional_count_changes", report["evidence"])
+        self.assertGreater(report["vlf_increment"], 0)
+
     def test_residualizing_removes_a_purely_diurnal_feature(self) -> None:
         from elfquake.models.count_target import _residualize_vlf
 

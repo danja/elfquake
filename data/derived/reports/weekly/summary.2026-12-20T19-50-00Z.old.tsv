@@ -1,0 +1,2 @@
+run_utc	era_days	palette	anchors	holdout_count_changes	holdout_binary_transitions	holdout_events	tile_skill_cumiana	probe_cumiana_freq_row	probe_cumiana_spectrum	dev_cell_mean	dev_baseline	vlf_incr_raw	vlf_incr_residual	p_any_residual	p_day_residual	day_shifts
+2026-12-20T19-36-56Z	8	ok	281	24	9	20	0.25172	0.2419	0.085	0.729656	0.589373	0.002274	-0.000104	0.21	0.3333	6

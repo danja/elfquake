@@ -93,21 +93,33 @@ def evaluate_point_process(
 
     # VLF per anchor, through the count target's own feature code.
     train_anchor = np.array([a < holdout_time.strftime("%Y-%m-%dT%H:%M:%SZ") for a in anchors])
-    vlf, vlf_names = ct._vlf_features(rows, anchors, anchor_index, vlf_source, embeddings_csv,
-                                      embedding_components, train_anchor)
-    residual_report = None
-    if residualize and vlf.size:
-        vlf, residual_report = ct._residualize_vlf(vlf, rows, anchors, anchor_index,
-                                                   train_anchor, ridge, "all")
+    vlf_raw, vlf_names, transform = ct._vlf_features(
+        rows, anchors, anchor_index, vlf_source, embeddings_csv, embedding_components, train_anchor)
     anchor_seconds = [parse_utc(a).timestamp() for a in anchors]
-    z = np.full((n_bins, vlf.shape[1]), np.nan)
+    bin_anchor = np.full(n_bins, -1)
     for k, b in enumerate(bin_starts):
         position = bisect_right(anchor_seconds, b.timestamp()) - 1
         if position >= 0 and b.timestamp() - anchor_seconds[position] <= 3600:
-            z[k] = vlf[position]
-    z = ct._impute(z, train_bin)
-    mean, scale = z[train_bin].mean(axis=0), z[train_bin].std(axis=0)
-    z = np.clip((z - mean) / np.where(scale > 1e-9, scale, 1.0), -5, 5)
+            bin_anchor[k] = position
+
+    def prepare(raw):
+        """Anchor features -> standardized bin features, every fit on training
+        rows redone for each null shift (log item 125)."""
+        features = transform(raw)
+        if residualize and features.size:
+            features, _ = ct._residualize_vlf(features, rows, anchors, anchor_index,
+                                              train_anchor, ridge, "all")
+        z = np.full((n_bins, features.shape[1]), np.nan)
+        z[bin_anchor >= 0] = features[bin_anchor[bin_anchor >= 0]]
+        z = ct._impute(z, train_bin)
+        mean, scale = z[train_bin].mean(axis=0), z[train_bin].std(axis=0)
+        return np.clip((z - mean) / np.where(scale > 1e-9, scale, 1.0), -5, 5)
+
+    z = prepare(vlf_raw)
+    residual_report = None
+    if residualize and z.size:
+        _, residual_report = ct._residualize_vlf(transform(vlf_raw), rows, anchors, anchor_index,
+                                                 train_anchor, ridge, "all")
 
     hours = np.array([b.hour + b.minute / 60 + BIN_MINUTES / 120 for b in bin_starts])
     base = [np.ones(n_bins)]
@@ -162,24 +174,23 @@ def evaluate_point_process(
         "holdout_events": int(event_holdout.sum()),
         "etas": model.summary(),
         "baseline_terms": ["level"] + [f"hour_{f}{k}" for k in range(1, HOUR_HARMONICS + 1) for f in ("sin", "cos")],
-        "baseline_holdout_ll_per_event": round(base_ll / max(1, event_holdout.sum()), 5),
+        "baseline_holdout_ll_per_event": round(base_ll / event_holdout.sum(), 5),
         "baseline_theta": [round(float(v), 4) for v in base_theta],
         "vlf_source": vlf_source,
         "vlf_features": vlf_names,
         "vlf_residualized": residual_report,
     }
-    if vlf.size:
+    if z.size:
         def increment(zz):
             ll, theta = fit_and_score(np.hstack([base, zz]))
-            return (ll - base_ll) / max(1, event_holdout.sum()), theta
+            return (ll - base_ll) / event_holdout.sum(), theta
 
         real, theta = increment(z)
         rng = np.random.default_rng(seed)
-        offsets = rng.integers(1, n_bins, size=shifts)
-        any_offset = [increment(np.roll(z, int(k), axis=0))[0] for k in offsets]
-        per_day = 1440 // BIN_MINUTES
-        day_aligned = [increment(np.roll(z, k * per_day, axis=0))[0]
-                       for k in range(1, n_bins // per_day)]
+        low = max(1, len(anchors) // 10)
+        offsets = rng.integers(low, len(anchors) - low, size=shifts)
+        any_offset = [increment(prepare(np.roll(vlf_raw, int(k), axis=0)))[0] for k in offsets]
+        day_aligned = [increment(prepare(shifted))[0] for shifted in ct._day_shifted(vlf_raw, anchors)]
         report.update({
             "vlf_increment_nats_per_event": round(float(real), 5),
             "vlf_theta": [round(float(v), 4) for v in theta[base.shape[1]:]],

@@ -34,6 +34,8 @@ elif [[ "$(date -u +%Y-%m-%dT%H:%M:%SZ)" < "$RUN_NOT_BEFORE" ]]; then
 fi
 
 mkdir -p "$OUT_DIR"
+# Labels must reach the test end; the prospective timer normally keeps them fresh.
+./scripts/refresh-prospective-labels.sh > "$OUT_DIR/refresh.log" 2>&1 || echo "label refresh failed; see $OUT_DIR/refresh.log" >&2
 MODEL_DIR="$OUT_DIR/models"; mkdir -p "$MODEL_DIR"
 run() { PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src "$PYTHON_BIN" -m elfquake.cli "$@"; }
 
@@ -90,10 +92,14 @@ variants = [v for v in palette.get("palette_variants", [])
             if os.environ["ERA_START"] <= str(v.get("last_capture_utc", "")) and
             str(v.get("first_capture_utc", "")) < os.environ["TEST_END"]]
 seed_increments = [load(f"primary_seed{s}")["vlf_increment"] for s in seeds]
-p_any = primary["vlf_null_any_offset"]["fraction_at_or_above_real"]
-p_day = primary["vlf_null_day_aligned"]["fraction_at_or_above_real"]
+p_any = primary["vlf_null_any_offset"]["p_value"]
+p_day = primary["vlf_null_day_aligned"]["p_value"]
+from datetime import datetime, timedelta
+last = datetime.strptime(primary["last_anchor_utc"], "%Y-%m-%dT%H:%M:%SZ")
+covered = last >= datetime.strptime(os.environ["TEST_END"], "%Y-%m-%dT%H:%M:%SZ") - timedelta(hours=2)
 checks = {
     "palette_single_variant": len(variants) <= 1,
+    "labels_cover_test_window": covered,
     "enough_evidence (>=50 held-out count changes)": evidence["holdout_count_changes"] >= 50,
     "increment_positive": primary["vlf_increment"] > 0,
     "any_offset_p<=0.05": p_any <= 0.05,
@@ -101,7 +107,9 @@ checks = {
     "day_aligned_shifts>=19": primary["vlf_null_day_aligned"]["shifts"] >= 19,
     "seeds_positive>=4of5": sum(v > 0 for v in seed_increments) >= min(4, len(seeds)),
 }
-if not checks["palette_single_variant"] or not checks["enough_evidence (>=50 held-out count changes)"] \
+if not checks["labels_cover_test_window"]:
+    verdict = "NOT RUN: labelled anchors stop before the test end; refresh labels and rerun"
+elif not checks["palette_single_variant"] or not checks["enough_evidence (>=50 held-out count changes)"] \
         or not checks["day_aligned_shifts>=19"]:
     verdict = "VOID: preconditions failed; no result in either direction"
 elif all(checks.values()):

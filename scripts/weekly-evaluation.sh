@@ -80,7 +80,7 @@ evidence = raw["evidence"]
 era_days = (datetime.now(timezone.utc) - datetime.strptime(era_start, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)).days
 
 def p(report, key):
-    return report[key].get("fraction_at_or_above_real", "")
+    return report[key].get("p_value", report[key].get("fraction_at_or_above_real", ""))
 
 row = {
     "run_utc": os.environ["STAMP"],
@@ -102,7 +102,7 @@ row = {
     "vlf_incr_iono": iono["vlf_increment"] if iono else "",
     "pp_holdout_events": pp["holdout_events"] if pp else "",
     "pp_incr_nats_per_event": pp.get("vlf_increment_nats_per_event", "") if pp else "",
-    "pp_p_any": pp["vlf_null_any_offset"].get("fraction_at_or_above_real", "") if pp else "",
+    "pp_p_any": pp["vlf_null_any_offset"].get("p_value", "") if pp else "",
     "day_shifts": res["vlf_null_day_aligned"].get("shifts", 0),
 }
 header = "\t".join(row)

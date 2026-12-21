@@ -84,8 +84,14 @@ def evaluate_count_target(
     residual_drivers: str = "all",
     holdout_start_utc: str = "",
     holdout_end_utc: str = "",
+    target_scope: str = "cell",
 ) -> dict[str, object]:
     """Fit on early anchors, score on later ones.
+
+    `target_scope="regional"` scores the total count over all cells instead of
+    each cell. One VLF series with one coefficient can only speak to regional
+    activity: a planted feature carrying the next day's regional count is
+    invisible per cell and is found regionally (log item 125).
 
     By default the last `1 - train_fraction` of anchors are held out. With
     `holdout_start_utc` (and optionally `holdout_end_utc`), anchors in
@@ -132,18 +138,41 @@ def evaluate_count_target(
                          target_magnitude_min, holdout_start)
 
     recent = _recent_counts(anchors, cells, cell_centre, events_csv, target_magnitude_min)
-    vlf, vlf_names = _vlf_features(
+    if target_scope not in ("cell", "regional"):
+        raise ValueError(f"target_scope must be 'cell' or 'regional', not {target_scope!r}")
+    regional = target_scope == "regional"
+    if regional:
+        if np.isnan(counts).any():
+            raise ValueError("regional scope needs every cell labelled at every anchor")
+        evidence["holdout_regional_count_changes"] = int(
+            (np.diff(counts[holdout_anchor].sum(axis=1)) != 0).sum())
+        counts = counts.sum(axis=1, keepdims=True)
+        recent = np.log1p(np.expm1(recent).sum(axis=1, keepdims=True))
+    vlf_raw, vlf_names, transform = _vlf_features(
         rows, anchors, anchor_index, vlf_source, embeddings_csv, embedding_components, train_anchor
     )
 
+    # Every step fitted on training rows (PCA, driver removal) is refitted
+    # inside each null shift. Fitting it once on the real alignment makes the
+    # real series special, and the nulls then reject pure noise 16-18% of the
+    # time at p <= 0.05 (log item 125).
+    def prepare(raw):
+        features = transform(raw)
+        if residualize and features.size:
+            features, _ = _residualize_vlf(
+                features, rows, anchors, anchor_index, train_anchor, ridge, residual_drivers
+            )
+        return features
+
+    vlf = prepare(vlf_raw)
     residual_report = None
     if residualize and vlf.size:
-        vlf, residual_report = _residualize_vlf(
-            vlf, rows, anchors, anchor_index, train_anchor, ridge, residual_drivers
+        _, residual_report = _residualize_vlf(
+            transform(vlf_raw), rows, anchors, anchor_index, train_anchor, ridge, residual_drivers
         )
 
     control_x, control_names = _controls(anchors, controls)
-    control_cells = np.broadcast_to(control_x[:, None, :], (len(anchors), len(cells), control_x.shape[1]))
+    control_cells = np.broadcast_to(control_x[:, None, :], (len(anchors), counts.shape[1], control_x.shape[1]))
     clustering_x = np.concatenate([recent, control_cells], axis=2)
     comparison = {"clustering": _fit_and_score(counts, clustering_x, vlf, train_anchor, holdout_anchor, ridge)}
 
@@ -153,6 +182,8 @@ def evaluate_count_target(
         etas_counts, etas_summary = _etas_expected(
             anchors, cells, cell_centre, events_csv, target_magnitude_min, holdout_start, etas_device
         )
+        if regional:
+            etas_counts = etas_counts.sum(axis=1, keepdims=True)
         comparison["etas"] = _fit_and_score(
             counts, np.ascontiguousarray(control_cells), vlf, train_anchor, holdout_anchor, ridge,
             name="etas", expected=etas_counts,
@@ -188,11 +219,11 @@ def evaluate_count_target(
     any_offset = []
     for _ in range(shifts):
         offset = int(rng.integers(low, len(anchors) - low)) if len(anchors) > 2 * low else 1
-        any_offset.append(score(np.roll(vlf, offset, axis=0)))
+        any_offset.append(score(prepare(np.roll(vlf_raw, offset, axis=0))))
 
     # Null 2: shift by whole days only, so each anchor keeps VLF from the same
     # time of day. A diurnal artifact survives this null; a precursor does not.
-    day_aligned = [score(shifted) for shifted in _day_shifted(vlf, anchors)]
+    day_aligned = [score(prepare(shifted)) for shifted in _day_shifted(vlf_raw, anchors)]
     report = {
         "schema": "elfquake.count_target.v1",
         "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -202,7 +233,9 @@ def evaluate_count_target(
         "target_magnitude_min": target_magnitude_min,
         "anchors": len(anchors),
         "cells": len(cells),
+        "target_scope": target_scope,
         "holdout_start_utc": holdout_start,
+        "last_anchor_utc": anchors[-1],
         "train_anchors": int(train_anchor.sum()),
         "holdout_anchors": int(holdout_anchor.sum()),
         "evidence": evidence,
@@ -339,6 +372,8 @@ def _null_summary(values, real):
         "max": round(float(null.max()), 6),
         "p95": round(float(np.percentile(null, 95)), 6),
         "fraction_at_or_above_real": round(float((null >= real).mean()), 4),
+        # Permutation p-value counting the real alignment as one draw.
+        "p_value": round(float(((null >= real).sum() + 1) / (len(values) + 1)), 4),
     }
 
 
@@ -509,9 +544,15 @@ def _evidence(counts, holdout_anchor, anchors, cells, cell_centre, events_csv, m
     }
 
 
+def _identity(values):
+    return values
+
+
 def _vlf_features(rows, anchors, anchor_index, source, embeddings_csv, components, train_anchor):
+    """(raw matrix, feature names, transform). `transform(raw)` gives the model
+    features, refitting anything fitted (PCA) on the training rows of `raw`."""
     if source == "none":
-        return np.zeros((len(anchors), 0)), []
+        return np.zeros((len(anchors), 0)), [], _identity
     if source == "image":
         names = sorted(
             name for name in rows[0]
@@ -527,7 +568,7 @@ def _vlf_features(rows, anchors, anchor_index, source, embeddings_csv, component
                     pass
         keep = np.isfinite(values).mean(axis=0) > 0.5
         values, names = values[:, keep], [n for n, k in zip(names, keep) if k]
-        return _impute(values, train_anchor), names
+        return _impute(values, train_anchor), names, _identity
     if source == "embeddings":
         if embeddings_csv is None:
             raise ValueError("vlf_source 'embeddings' needs embeddings_csv")
@@ -535,7 +576,8 @@ def _vlf_features(rows, anchors, anchor_index, source, embeddings_csv, component
     if source == "ionosphere":
         if embeddings_csv is None:
             raise ValueError("vlf_source 'ionosphere' needs the daily observables CSV")
-        return _ionosphere_features(anchors, embeddings_csv, train_anchor)
+        values, names = _ionosphere_features(anchors, embeddings_csv, train_anchor)
+        return values, names, _identity
     raise ValueError(f"unknown vlf_source {source!r}")
 
 
@@ -552,12 +594,16 @@ def _embedding_features(anchors, embeddings_csv, components, train_anchor):
         if position >= 0 and parse_utc(anchor) - parse_utc(ends[position]) <= timedelta(hours=1):
             values[i] = matrix[position]
     values = _impute(values, train_anchor)
-    fit = values[train_anchor]
-    mean = fit.mean(axis=0)
-    _, _, vt = np.linalg.svd(fit - mean, full_matrices=False)
-    k = min(components, vt.shape[0])
+    k = min(components, int(train_anchor.sum()), values.shape[1])
+
+    def pca(raw):
+        fit = raw[train_anchor]
+        mean = fit.mean(axis=0)
+        _, _, vt = np.linalg.svd(fit - mean, full_matrices=False)
+        return (raw - mean) @ vt[:k].T
+
     names = [f"vlf_tile_pc{index:02d}" for index in range(k)]
-    return (values - mean) @ vt[:k].T, names
+    return values, names, pca
 
 
 IONOSPHERE_FIELDS = ("dawn_shift_min", "dusk_shift_min", "night_level_db", "night_fluct_db")
