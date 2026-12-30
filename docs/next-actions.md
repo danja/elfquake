@@ -24,20 +24,22 @@ the time (finding 139). Two targets follow:
 
 ## Experiments, in order
 
-### 1. ETAS inside large sequences
+### 1. A forecast 3 hours after any M5+
 
-Two corrections are done ([result](etas-sequences.md), finding 142) and run daily
-as a prospective series. Remaining:
+The corrected model runs daily as a prospective series ([result](etas-sequences.md),
+finding 142). Simulated cascades did not improve it ([result](etas-simulation.md),
+finding 143). The next step is to issue when a forecast is most wanted:
 
-1. **Simulate cascades.** Forecasts issued after a shock still run low, and real
-   counts spread far wider than Poisson. Simulation gives both a better mean and
-   a full distribution to score.
-2. **Issue after shocks, not only at midnight.** Trigger a forecast 3 hours after
-   any M5+. The retrospective gain is largest there. It needs a frequent check of
-   the INGV feed.
+1. **Trigger.** Check the INGV feed often, and issue 1-day and 7-day forecasts 3
+   hours after any M5+ in the region. Keep them as a separate series.
+2. **Range.** Publish the learned 95% range with each forecast. Leave out the 7-day
+   M4+ range until it is fixed.
+3. **Score.** Add a negative binomial score beside Poisson to the live series,
+   with shapes frozen on retrospective years. Do this before many days are scored.
 
 *Reading:* the retrospective years are all seen now. Use them to reject ideas, and
 the live series to support them. Do not refit the frozen model during a comparison.
+About two M5+ a year are expected, in clusters, so this series will grow slowly.
 
 ### 2. A neural correction to ETAS
 

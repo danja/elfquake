@@ -637,6 +637,20 @@ onward are the detailed findings record.
 
     **Decision.** Judge the corrected model on the live series only. The existing 19-cell series is unchanged.
 
+    **Corrected by item 143(d).** These gains use Poisson scoring, which exaggerates gains inside a burst.
+
+143. **Simulating aftershock cascades adds nothing over a simple wider forecast; ranges learned from earlier sequences work better, 2026-12-30.** [Simulated Aftershock Cascades](etas-simulation.md). Retrospective, on seen years.
+
+    **(a) Average.** Simulation changes the score by at most 0.02 nats per event. Applying the sequence scale to every generation runs away (9 times the observed weekly count).
+
+    **(b) Spread.** Replacing Poisson with one negative binomial shape per cell gains 0.76 to 0.93 nats per event on daily and weekly forecasts. The best simulation ties with that on M2.5+ and loses on M4+.
+
+    **(c) After an M5+.** A multiplier and shape learned from earlier closed post-shock windows put 31 of 33 one-day M2.5+ counts and 33 of 33 M4+ counts inside the 95% range. For 7 days it is 27 of 30 and 23 of 30, so the 7-day M4+ range is not usable. Few independent sequences.
+
+    **(d) Correction to item 142.** Under the wider score the corrected model still beats the simple baseline, by 0.16, 0.42, 0.10 and 0.33 (1-day M2.5+ and M4+, then 7-day). Its gain over plain ETAS falls to 0.02 for M2.5+ and 0.08 for M4+.
+
+    **Decision.** Do not run simulations in production. Score clustered counts with a negative binomial beside Poisson.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside

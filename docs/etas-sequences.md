@@ -47,7 +47,8 @@ intervals resample years.
 | 7 days, M4+ | 344 | 0.03 [-0.03, 0.09] | 0.13 [-0.01, 0.21] | **0.13 [0.02, 0.21]** |
 
 Nearly all of the gain is in 2009, 2012, 2016 and 2017. In other years the change
-is close to zero. Part of it is a higher forecast just before a surprise, such as
+is close to zero. Under a score that allows for clustering, the M2.5+ gain falls to
+0.02 ([correction](etas-simulation.md#finding-142-under-this-score)). Part of it is a higher forecast just before a surprise, such as
 October 30, 2016, where Poisson scoring rewards any increase heavily.
 
 ### Three hours after an M5+
@@ -60,8 +61,9 @@ This is when a forecast is wanted. 36 forecasts, from few independent sequences:
 | 7 days, M4+ | 158 | 0.36 | 0.76 | 0.64 [-0.01, 0.88] |
 | 1 day, M2.5+ | 3,445 | 0.28 | 0.64 | 0.59 [0.28, 0.86] |
 
-Forecasts still run low. The counts are also far more variable than Poisson.
-Simulated cascades are the next step for both.
+Forecasts still run low, and counts are far more variable than Poisson.
+[Simulated cascades](etas-simulation.md) did not fix this. Ranges learned from
+earlier sequences did better.
 
 ## Prospective series
 
