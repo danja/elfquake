@@ -26,6 +26,7 @@ site/
 # Generated raw captures and source payloads.
 data/raw/**/captures/
 data/raw/**/*.txt
+data/raw/dense_catalogs/
 data/raw/**/*.json
 data/raw/**/*.metadata.json
 data/raw/**/*.cdf
