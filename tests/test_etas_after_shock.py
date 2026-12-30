@@ -82,6 +82,14 @@ class AfterShockTests(unittest.TestCase):
         summary = json.loads((self.root / "out/summary.json").read_text())
         self.assertEqual([m["event_id"] for m in summary["missed"]], ["77", "77"])
 
+    def test_a_later_miss_is_added_to_an_existing_summary(self):
+        self.run_at(SHOCK + timedelta(hours=7))
+        text = rows() + ROW.format(id="78", time="2027-01-05T11:00:00", lat=42.7, lon=13.2, size=5.1, kind="earthquake")
+        for _ in range(2):
+            self.run_at(SHOCK + timedelta(hours=8), text=text)
+        summary = json.loads((self.root / "out/summary.json").read_text())
+        self.assertEqual([m["event_id"] for m in summary["missed"]], ["77", "77", "78", "78"])
+
     def test_scored_once_after_the_delay_and_retries_are_spaced(self):
         self.run_at(SHOCK + timedelta(hours=3, minutes=10))
         inside = (SHOCK + timedelta(hours=8), 4.1)

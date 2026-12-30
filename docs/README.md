@@ -40,7 +40,7 @@ Use this as the master directory map for the `docs/` folder. Prefer updating an 
 *   **[ETAS in Large Sequences](etas-sequences.md)**: Corrections for missing events and sequence productivity, and the live forecast series.
 *   **[Simulated Aftershock Cascades](etas-simulation.md)**: Why simulation was not adopted, and count ranges after an M5+.
 *   **[Forecasts After an M5+](etas-after-shock.md)**: The live series issued 3 hours after a large shock.
-*   **[The Chance of Another M4+](etas-shock-chance.md)**: ETAS chances after an M4+ hold up from 1997 to 2026. Not live yet.
+*   **[The Chance of Another M4+](etas-shock-chance.md)**: ETAS chances after an M4+ hold up from 1997 to 2026, and the live series that issues them.
 *   **[A Neural Correction to ETAS](etas-neural.md)**: A network finds nothing in the catalog that ETAS misses.
 *   **[Small Events as Triggers](etas-small-events.md)**: INGV's M2.0 to 2.4 events improve 1-day forecasts slightly.
 *   **[Pre-registration v1](pre-registration.md)**: Withdrawn. The first design, test window (2027-01-15 to 02-14) and decision rule for the `era_4` VLF test.

@@ -98,11 +98,10 @@ def sequences(times, x, y):
     return np.unique(label, return_inverse=True)[1]
 
 
-def logistic(features, outcome, new):
-    """Ridge logistic chance for one new row. The intercept is not shrunk."""
+def fit_logistic(features, outcome):
+    """Ridge logistic fit as (centre, spread, coefficients). The intercept is not shrunk."""
     centre, spread = features.mean(axis=0), np.maximum(features.std(axis=0), 1e-6)
     design = np.c_[np.ones(len(features)), (features - centre) / spread]
-    row = np.r_[1.0, (new - centre) / spread]
     penalty = RIDGE * np.diag(np.r_[1e-3, np.ones(features.shape[1])])
     beta = np.zeros(design.shape[1])
     for _ in range(50):
@@ -111,7 +110,16 @@ def logistic(features, outcome, new):
         beta += step * min(1.0, 2 / max(np.abs(step).max(), 1e-12))
         if np.abs(step).max() < 1e-8:
             break
-    return 1 / (1 + np.exp(-np.clip(row @ beta, -30, 30)))
+    return centre, spread, beta
+
+
+def apply_logistic(fit, new):
+    centre, spread, beta = fit
+    return float(1 / (1 + np.exp(-np.clip(np.r_[1.0, (new - centre) / spread] @ beta, -30, 30))))
+
+
+def logistic(features, outcome, new):
+    return apply_logistic(fit_logistic(features, outcome), new)
 
 
 def grid_chance(mean):
@@ -120,11 +128,16 @@ def grid_chance(mean):
     return -np.expm1(-r * np.log1p(MULTIPLIERS[:, None, None] * np.asarray(mean) / r))
 
 
-def averaged_chance(mean, outcome, new):
+def grid_weight(mean, outcome):
+    """Weight of each (multiplier, shape) given earlier outcomes."""
     p = np.clip(grid_chance(mean), 1e-12, 1 - 1e-12)
     value = np.where(outcome, np.log(p), np.log1p(-p)).sum(axis=2)
     weight = np.exp(value - value.max())
-    return float((weight * grid_chance([new])[:, :, 0]).sum() / weight.sum())
+    return weight / weight.sum()
+
+
+def averaged_chance(mean, outcome, new):
+    return float((grid_weight(mean, outcome) * grid_chance([new])[:, :, 0]).sum())
 
 
 def rolling(anchors, horizon, outcome, features, mean):
@@ -216,18 +229,25 @@ def load(paths, name):
     return {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
 
 
-def score(events_csv, stores):
+def prepared(events_csv, stores):
+    """Per window length: (stored data, outcomes and features, local expected counts)."""
     region, projection, grid, touching = geometry()
     t, lat, lon, magnitudes = load_catalog(events_csv, magnitude_min=M0, start_utc=EARLY)
     keep = cell_indices(lat, lon, region) >= 0
     t, lat, lon, magnitudes = (v[keep] for v in (t, lat, lon, magnitudes))
     x, y = projection.xy(lat, lon)
     catalog = (t, x, y, grid.index(x, y), magnitudes)
-    report = {}
+    out = {}
     for name in ("shock_1d", "shock_7d"):
-        data, horizon = load(stores, name), HORIZON[name]
-        found = windows(data["anchor"], horizon, catalog, touching)
-        mean = local_expected(data, found["cell"], touching)
+        data = load(stores, name)
+        found = windows(data["anchor"], HORIZON[name], catalog, touching)
+        out[HORIZON[name]] = data, found, local_expected(data, found["cell"], touching)
+    return out
+
+
+def score(events_csv, stores):
+    report = {}
+    for horizon, (data, found, mean) in prepared(events_csv, stores).items():
         label = sequences(data["anchor"], found["x"], found["y"])
         for target in ("M4+", "M5+"):
             chance = rolling(data["anchor"], horizon, found[target], found["features"], mean[target])

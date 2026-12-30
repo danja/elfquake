@@ -38,8 +38,8 @@ RANGE = {1: (1.4, 5.0), 7: (1.4, 3.0)}
 RANGE_TARGETS = {1: ("M2.5+", "M4+"), 7: ("M2.5+",)}      # the 7-day M4+ range failed its test
 
 
-def parse_shocks(text, setup):
-    """M5+ earthquakes in the scored cells from an INGV text response."""
+def parse_shocks(text, setup, minimum=SHOCK):
+    """Earthquakes of `minimum` or more in the scored cells from an INGV text response."""
     _, projection, grid = setup
     rows = []
     for line in text.splitlines():
@@ -49,7 +49,7 @@ def parse_shocks(text, setup):
         when = parse_utc(field[1] if field[1].endswith("Z") else field[1] + "Z")
         magnitude, lat, lon = float(field[10]), float(field[2]), float(field[3])
         x, y = projection.xy(np.array([lat]), np.array([lon]))
-        if magnitude >= SHOCK - 1e-9 and field[13].strip() == "earthquake" and grid.index(x, y)[0] >= 0:
+        if magnitude >= minimum - 1e-9 and field[13].strip() == "earthquake" and grid.index(x, y)[0] >= 0:
             rows.append({"event_id": field[0], "time_utc": format_utc(when), "latitude": lat,
                          "longitude": lon, "magnitude": magnitude})
     return rows
@@ -84,13 +84,13 @@ def count_ranges(report):
     return out
 
 
-def due(root, shocks, now):
+def due(root, shocks, now, series_start=SERIES_START):
     """(shocks and days ahead to issue, shocks missed, whether a closed window awaits its score)."""
     todo, missed = [], []
     for shock in shocks:
         when = parse_utc(shock["time_utc"])
         for horizon in HORIZONS:
-            if when < SERIES_START or list((root / "forecasts").glob(f"*_{shock['event_id']}_{horizon}d.json")):
+            if when < series_start or list((root / "forecasts").glob(f"*_{shock['event_id']}_{horizon}d.json")):
                 continue
             if WAIT <= now - when <= LATEST:
                 todo.append((shock, horizon))
@@ -104,11 +104,17 @@ def due(root, shocks, now):
     return todo, missed, closed
 
 
+def newly_missed(root, missed):
+    """Missed shocks that the summary does not list yet."""
+    path = root / "summary.json"
+    known = {(m["event_id"], m["horizon_days"]) for m in json.loads(path.read_text())["missed"]} if path.exists() else set()
+    return [m for m in missed if (m["event_id"], m["horizon_days"]) not in known]
+
+
 def summarize(root, scores, pending, missed):
     """Windows overlap within a sequence, so these are descriptions, not tests."""
     old = json.loads((root / "summary.json").read_text())["missed"] if (root / "summary.json").exists() else []
-    known = {(m["event_id"], m["horizon_days"]) for m in old}
-    result = {"pending": pending, "missed": old + [m for m in missed if (m["event_id"], m["horizon_days"]) not in known]}
+    result = {"pending": pending, "missed": old + newly_missed(root, missed)}
     for horizon in HORIZONS:
         used = [s for s in scores if s["horizon_days"] == horizon]
         for target in ("M2.5+", "M4+"):
@@ -133,8 +139,11 @@ def run(model_path, root, *, clock=None, shocks_from=fetch_shocks, pull_from=ful
     now, setup = clock(), geometry()
     todo, missed, closed = due(root, shocks_from(now, setup), now)
     if not todo and not closed:
-        if missed and not (root / "summary.json").exists():
-            write_json(root / "summary.json", summarize(root, [], [], missed), replace=True)
+        new = newly_missed(root, missed)
+        if new:
+            path = root / "summary.json"
+            result = json.loads(path.read_text()) if path.exists() else summarize(root, [], [], [])
+            write_json(path, {**result, "missed": result["missed"] + new}, replace=True)
         return {"issued": [], "missed": len(missed), "scored": False}
     if closed:
         root.mkdir(parents=True, exist_ok=True)

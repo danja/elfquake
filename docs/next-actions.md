@@ -28,7 +28,8 @@ the time (finding 139). Two targets follow:
 
 The daily series ([result](etas-sequences.md), finding 142), its
 [small-events companion](etas-small-events.md#live-companion) (finding 145) and the
-[after-shock series](etas-after-shock.md) are running with frozen settings.
+[after-shock series](etas-after-shock.md) are running with frozen settings. So is the
+[chance of another M4+](etas-shock-chance.md#live-series) after every M4+ (finding 148).
 Nothing to build. Do not refit the model or change the scoring during a comparison.
 
 *Reading:* use the negative binomial score, not Poisson (finding 143). The
@@ -36,9 +37,10 @@ retrospective years are all seen now. Use them to reject ideas, and the live ser
 to support them. About two M5+ a year are expected, in clusters.
 
 *Closed:* a 7-day M4+ count range after a shock. A valid one is too wide to help
-(finding 147). *Passed:* the [chance of another M4+ nearby](etas-shock-chance.md) in 1
-and 7 days (finding 148). *Next:* freeze it and issue it live after every M4+, with the
-`activity` baseline beside it. Do not issue a chance of another M5+, which was too high.
+(finding 147). A chance of another M5+ was too high, so do not issue one (finding 148).
+
+*Candidate:* depth. Deep Tyrrhenian earthquakes rarely have aftershocks, but the model
+has no depth input. Test it on past years, against the model without it.
 
 *Not now:* our own waveform processing. Dense catalogs did no better than INGV's small
 events. The connection is slow, so agree any download over a few hundred megabytes
@@ -79,7 +81,8 @@ merge, push or publish it until the data provider agrees to publication
   ([rules](etas-sequences.md#prospective-series)). Check that
   `data/derived/reports/etas_live/summary.json` advances each day. Forecasts are
   local files with no off-machine copy or public timestamp yet.
-* **After-shock check**, every 30 minutes ([rules](etas-after-shock.md)). Quiet runs
+* **After-shock check**, every 30 minutes, after an M5+ ([rules](etas-after-shock.md))
+  and an M4+ ([rules](etas-shock-chance.md#live-series)). Quiet runs
   leave no files. Check it with `systemctl --user list-timers`.
 * **Weekly evaluation**, Mondays. Read the series in
   `data/derived/reports/weekly/summary.tsv`, not one line. The

@@ -95,6 +95,37 @@ These checks were chosen after the test was scored.
 Deleting every event after one 2016 issue time and refitting gave the same forecast, so
 no later event leaks in.
 
+## Live series
+
+From 2026-12-31 the chance is issued after every M4+, by the 30-minute check of
+[Forecasts After an M5+](etas-after-shock.md). Code:
+`src/elfquake/models/etas_shock_chance_live.py`.
+
+1. One small request asks INGV for M4+ earthquakes of the last 10 days.
+2. For one that is 3 to 6 hours old, it pulls the last 385 days of `M≥2` events and
+   writes a 1-day and a 7-day forecast before their window opens, 2 to 3 minutes later.
+   In a busy sequence these pulls are at least 55 minutes apart.
+3. An M4+ found later than 6 hours is listed as missed. No forecast is made.
+4. Each window is scored once, at least 12 hours after it closes, from the M4+ list.
+
+Each file holds the chances from `etas`, `activity` and `rate`. Their settings were
+learned from all windows of 1990 to 2026 and frozen. The ETAS model is the frozen one of
+the daily series. Replaying 89 windows of 2025 and 2026 gave ETAS chances within 0.017 of
+the test above.
+
+| Window | Past windows | With another M4+ | `rate` |
+| --- | ---: | ---: | ---: |
+| 1 day | 544 | 128 | 0.236 |
+| 7 days | 537 | 188 | 0.350 |
+
+**Reading it.** Draw no conclusion before 30 windows from 15 sequences are scored, for
+each window length. Then compare the mean log score of `etas` and `activity`, and the
+number of windows expected and observed with another M4+. Do not change the settings
+before that. A year without a large sequence says little about `etas` over `activity`.
+
+Files are under `data/derived/reports/etas_shock_chance_live/`: `forecasts/`, `scores/`
+and `summary.json`. The folder appears with the first M4+.
+
 ## Reproduce
 
 ```sh
@@ -109,4 +140,9 @@ PYTHONPATH=src .venv/bin/python -m elfquake.models.etas_shock_chance score \
 ```
 
 Years can run in parallel. A fit of recent years needs up to 1.8 GB of GPU memory, and
-runs on CPU with `--device cpu`.
+runs on CPU with `--device cpu`. To recompute the frozen settings:
+
+```sh
+PYTHONPATH=src .venv/bin/python -m elfquake.models.etas_shock_chance_live freeze \
+  --events $events --stores $root/y*.npz --out <settings.json>
+```

@@ -29,6 +29,9 @@ Files are under `data/derived/reports/etas_after_shock/`: `forecasts/`, `scores/
 and `summary.json`. The folder appears with the first M5+. The series starts at
 2026-12-30 14:00 UTC.
 
+The same check also issues the [chance of another M4+](etas-shock-chance.md#live-series)
+after every M4+. Each series runs even if the other fails.
+
 ## Frozen settings
 
 The national count has a negative binomial 95% range. Its mean is the forecast of
