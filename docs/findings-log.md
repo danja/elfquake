@@ -679,6 +679,8 @@ onward are the detailed findings record.
 
 147. **A wider 7-day M4+ range after an M5+ passes its test but is not worth using, 2026-12-30.** [Forecasts After an M5+](etas-after-shock.md#the-7-day-m4-range). Averaging over the range settings raises the seen windows inside from 23 to 28 of 30. On two unseen sets it holds 11 of 11 and 33 of 33, but so does the frozen method, so those sets cannot separate them. The gain comes from width: 0 to 28 for 5 expected events. It still misses late October 2016. **Decision.** No live change. Counts after a shock vary too much between about 15 sequences for a useful 7-day M4+ range. Try the chance of at least one large event instead.
 
+148. **ETAS gives usable chances of another M4+ nearby after an M4+, 2026-12-30.** [The Chance of Another M4+](etas-shock-chance.md). Issued 3 hours after every M4+ from 1997 to 2026, about 500 windows in about 200 sequences. The method and a pass mark that included a recent-activity baseline were committed first, and both 1 and 7 days passed. Chances above 60% for 7 days were followed by an M4+ 89% of the time, those below 10% by 4.5%. The gain over the recent-activity baseline is +0.080 nats per window for 1 day (0.023 to 0.126) and +0.102 for 7 days (0.004 to 0.270). Checks made afterwards show that this gain comes from inside large sequences. At the first M4+ of a sequence the simple baseline does as well. Chances of another M5+ rest on 5 to 7 sequences and were 1.5 to 1.6 times too high since 2009. **Decision.** Prepare a live M4+ series with the baseline beside it. Issue nothing for M5+.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside

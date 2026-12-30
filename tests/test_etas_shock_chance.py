@@ -60,6 +60,16 @@ class ShockChanceTests(unittest.TestCase):
         self.assertEqual(label[1], label[3])
         self.assertEqual(len(set(label)), 3)
 
+    def test_follow_up_counts_a_long_sequence_once(self):
+        label = np.array([0, 0, 0, 1, 2, 3])
+        outcome = np.array([True, True, True, False, False, False])
+        flat = np.full(6, 0.5)
+        etas = np.array([0.9, 0.9, 0.9, 0.5, 0.5, 0.5])
+        got = chance.follow_up({"rate": flat, "size": flat, "activity": flat, "etas": etas}, outcome, label)
+        self.assertAlmostEqual(got["each_sequence_counts_once"]["gain_over_rate"][0], np.log(1.8) / 4, places=3)
+        self.assertEqual(got["first_window"]["windows"], 4)
+        self.assertEqual(got["later_windows"]["yes"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -36,8 +36,9 @@ retrospective years are all seen now. Use them to reject ideas, and the live ser
 to support them. About two M5+ a year are expected, in clusters.
 
 *Closed:* a 7-day M4+ count range after a shock. A valid one is too wide to help
-(finding 147). *Candidate:* the chance of at least one more M4+ or M5+ in the next 1
-and 7 days, tested for calibration against a simple base rate.
+(finding 147). *Passed:* the [chance of another M4+ nearby](etas-shock-chance.md) in 1
+and 7 days (finding 148). *Next:* freeze it and issue it live after every M4+, with the
+`activity` baseline beside it. Do not issue a chance of another M5+, which was too high.
 
 *Not now:* our own waveform processing. Dense catalogs did no better than INGV's small
 events. The connection is slow, so agree any download over a few hundred megabytes

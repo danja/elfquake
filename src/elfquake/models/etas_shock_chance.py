@@ -21,6 +21,9 @@ length `etas` passes only if, for M4+:
 2. its gain over `activity` is above zero in both eras, 1990 to 2008 and 2009 to 2026;
 3. windows expected with an M4+ are within 0.75 to 1.33 times those observed, in both eras.
 M5+ outcomes come from too few sequences to test, so they are only described.
+
+Outcome: passed for 1 and 7 days. `follow_up` was added after that and is not part of the
+test. It shows that the gain over `activity` comes from inside large sequences.
 """
 
 from __future__ import annotations
@@ -143,9 +146,10 @@ def log_score(p, outcome):
     return np.where(outcome, np.log(p), np.log1p(-p))
 
 
-def interval(gain, label, seed=11, draws=4000):
+def interval(gain, label, seed=11, draws=4000, weight=None):
     """95% interval of the mean gain per window, resampling whole sequences."""
-    total, size = np.bincount(label, gain), np.bincount(label)
+    weight = np.ones(len(gain)) if weight is None else weight
+    total, size = np.bincount(label, gain * weight), np.bincount(label, weight)
     picks = np.random.default_rng(seed).integers(0, len(total), (draws, len(total)))
     return [round(float(v), 4) for v in np.percentile(total[picks].sum(axis=1) / size[picks].sum(axis=1), [2.5, 97.5])]
 
@@ -180,6 +184,26 @@ def passes(entry):
             "calibrated_in_both_eras": all(CALIBRATION[0] <= ratio[k] <= CALIBRATION[1] for k in ERAS)}
 
 
+def follow_up(chance, outcome, label):
+    """Checks chosen after the test was scored: does the gain rest on a few large sequences?"""
+    size = np.bincount(label)
+    largest = np.argsort(-size, kind="stable")[:3]
+    first = np.r_[True, [label[i] not in label[:i] for i in range(1, len(label))]]
+    out = {}
+    for name, use, weight in (("each_sequence_counts_once", np.ones(len(label), bool), 1 / size[label]),
+                              ("without_three_largest", ~np.isin(label, largest), np.ones(len(label))),
+                              ("first_window", first, np.ones(len(label))), ("later_windows", ~first, np.ones(len(label)))):
+        groups = np.unique(label[use], return_inverse=True)[1]
+        entry = {"windows": int(use.sum()), "sequences": int(groups.max() + 1), "yes": int(outcome[use].sum()),
+                 "expected": round(float(chance["etas"][use].sum()), 1)}
+        for m in MODELS[:-1]:
+            gain = (log_score(chance["etas"], outcome) - log_score(chance[m], outcome))[use]
+            entry[f"gain_over_{m}"] = [round(float((gain * weight[use]).sum() / weight[use].sum()), 4),
+                                       *interval(gain, groups, weight=weight[use])]
+        out[name] = entry
+    return out
+
+
 def load(paths, name):
     """One time-ordered set from stores that count days from different starts."""
     parts = []
@@ -212,6 +236,8 @@ def score(events_csv, stores):
             if target == "M4+":
                 checks = passes(entry)
                 entry["pass"] = {**checks, "all": all(checks.values())}
+                entry["follow_up"] = follow_up({m: p[ok] for m, p in chance.items()}, found[target][ok],
+                                               np.unique(label[ok], return_inverse=True)[1])
             entry["rows"] = [{"anchor_days_since_1985": round(float(data["anchor"][i]), 3), "sequence": int(label[i]),
                               "magnitude": float(found["features"][i][0]), "yes": bool(found[target][i]),
                               **{m: round(float(chance[m][i]), 4) for m in MODELS}} for i in np.flatnonzero(ok)]
@@ -255,6 +281,8 @@ def main():
         for band in entry["models"]["etas"]["bands"]:
             print("   ", band)
         print("  pass:", entry.get("pass", "not tested"))
+        for name, v in entry.get("follow_up", {}).items():
+            print(f"  after the test, {name}: {v}")
 
 
 if __name__ == "__main__":

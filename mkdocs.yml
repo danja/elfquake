@@ -108,6 +108,7 @@ nav:
       - ETAS in large sequences: etas-sequences.md
       - Simulated aftershock cascades: etas-simulation.md
       - Forecasts after an M5+: etas-after-shock.md
+      - The chance of another M4+: etas-shock-chance.md
       - A neural correction to ETAS: etas-neural.md
       - Small events as triggers: etas-small-events.md
       - VLF ionosphere observables: vlf-ionosphere-observables.md

@@ -2,6 +2,14 @@
 
 Log of what went wrong, why, and what prevents a repeat. Newest first.
 
+## 2026-12-30: Nine parallel fits filled the GPU
+
+Nine model fits were started together after looking at free GPU memory once, before
+they had grown. Each takes up to 1.8 GB, so eleven of eighteen failed for lack of
+memory. No other program was using the GPU for compute, but one could have been.
+Measure the peak memory of the largest single job first, then start each job only when
+that much is free.
+
 ## 2026-12-30: A pass mark that the old method also passed
 
 The test of a new 95% range asked only for 90% of counts inside. The method it was
