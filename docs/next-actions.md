@@ -36,31 +36,23 @@ to support them. About two M5+ a year are expected, in clusters.
 
 *Open:* the 7-day M4+ range after a shock is not usable yet.
 
-### 2. Denser catalogs
+### 2. Add small events to the live 1-day forecast
 
-Do smaller events improve forecasts of M3+ inside a sequence? A network on the
-present catalog found nothing beyond ETAS ([result](etas-neural.md), finding 144),
-so new data is needed.
+INGV's M2.0 to 2.4 events improve the 1-day M2.5+ forecast as triggers
+([result](etas-small-events.md), finding 145). The daily pull already holds them.
 
-1. **Use published catalogs first.** They cover 2009 and 2016 to 2017 in 110 MB.
-   Processing our own waveforms would take about 11 MB per channel per day, or 8 GB
-   for eight three-channel stations over one month.
-2. **Check each against INGV before use.** The 2009 catalog holds fewer M2.5+
-   events than INGV in the same box (384 against 963) and its M3+ magnitudes are
-   lower by a median of 0.3. Add its small events to the INGV catalog. Do not
-   replace it.
-3. **Test.** Add small events as triggers only. Keep INGV M3+ as the target.
-4. **Waveforms only if that gains.** The archive reaches 2008 but has gaps during
-   sequences. Check the availability service first.
+1. Add a fourth model, `small`, to new 1-day forecasts, with the share, ratio and
+   shape frozen from 2009 to 2026. Leave `recent_smoothed`, `base` and `both` as they
+   are, and compare only days that have all four.
+2. Do not use it for M4+ or for 7 days.
 
-*Constraint:* the connection is slow. Cap the rate, make downloads resumable, and
-agree anything over a few hundred megabytes first.
+*Reading:* gain of `small` over `both` on the same days, with the same kind of shape
+for each. The retrospective gain is 0.03 nats per event, so expect a year or more
+before the live series says anything.
 
-*Reading:* gain over the corrected ETAS model with the two-number shape of finding
-144, against a control without the new events and a placebo from the wrong dates.
-[Published work](https://nora.nerc.ac.uk/id/eprint/533549/) on the 2016 sequence
-found that dense catalogs did not significantly improve M3+ forecasts, so a small
-gain or none is the likely result.
+*Not now:* our own waveform processing. Dense catalogs did no better than INGV's small
+events. The connection is slow, so agree any download over a few hundred megabytes
+first.
 
 ### 3. VLF on real transmitter paths
 

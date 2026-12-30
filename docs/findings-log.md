@@ -661,6 +661,20 @@ onward are the detailed findings record.
 
     **Decision.** Do not try more networks on summaries of this catalog. Score any new source against a control without it and a placebo from the wrong dates.
 
+    **Limited by item 145.** The network saw counts of M2.0 to 2.4 events and gained nothing. The same events do help when used as ETAS triggers.
+
+145. **INGV's M2.0 to 2.4 events improve 1-day M2.5+ forecasts when used as triggers, 2026-12-30.** [Small Events as Triggers](etas-small-events.md). Retrospective, revised catalog.
+
+    **(a) Dense catalogs are not needed.** In 2009 and 2016 to 2017, published dense catalogs gain 0.021 to 0.076 nats per event on M2.5+. INGV's own small events gain 0.022 to 0.079. Do not start waveform processing for this purpose.
+
+    **(b) National test, rules fixed in advance.** On 15 years not used to find the effect, the 1-day M2.5+ gain is 0.029 [0.018, 0.042], and 0.005 for small events from 14 days earlier.
+
+    **(c) Limits.** No gain for 1-day M4+ or 7-day M2.5+. A small loss for 7-day M4+.
+
+    **(d) The 2009 dense catalog is incomplete at larger magnitudes**: 384 M2.5+ events against 963 in INGV. Compare any new catalog with INGV before use.
+
+    **Decision.** Candidate for a new live 1-day M2.5+ variant beside the frozen ones. Do not change the frozen model.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside

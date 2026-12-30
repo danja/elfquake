@@ -109,6 +109,7 @@ nav:
       - Simulated aftershock cascades: etas-simulation.md
       - Forecasts after an M5+: etas-after-shock.md
       - A neural correction to ETAS: etas-neural.md
+      - Small events as triggers: etas-small-events.md
       - VLF ionosphere observables: vlf-ionosphere-observables.md
       - Pre-registration v1 (withdrawn): pre-registration.md
       - Pre-registration v2: pre-registration-v2.md
