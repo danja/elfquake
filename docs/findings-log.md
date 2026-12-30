@@ -613,6 +613,18 @@ onward are the detailed findings record.
 
     The weekly job now uses the ETAS baseline. Its summary columns changed, so the next run starts a new `summary.tsv` and keeps the old one beside it.
 
+141. **ETAS with a cascade correction beats every simple baseline over 18 test years, 2026-12-30.** [ETAS on the Long Catalog](etas-long-catalog.md). Sparse fit on INGV `M≥2.5` from 2005-05-01, equal to the dense fit to four decimals. Rolling yearly tests 2009 to 2026, 231 cells of 0.5 degrees. Retrospective, on a revised catalog.
+
+    **(a) Gain.** Against the best simple baseline (half smoothed rate, half last week's count), in nats per event with 95% intervals over years: 0.442 [0.205, 0.723] for 1-day M4+, 0.270 [0.041, 0.595] for 7-day M4+, 0.196 [0.070, 0.365] for 1-day M2.5+. The 7-day M2.5+ gain of 0.119 is inconclusive. Finding 129 was inconclusive on 80 days without the correction.
+
+    **(b) The undercount is explained.** First-generation forecasts expected 51% to 70% of events. Correcting for triggering inside the window gives 88% to 100%.
+
+    **(c) Limits.** Flagging the top 5% of cell-weeks catches 55% of M4+ events but 28% of the 182 isolated ones (17% from long-term rates). At 1% it catches 9% of isolated events. In the L'Aquila and central Italy years ETAS lost to the recent-activity baseline on 7-day M4+.
+
+    **(d) No clear value from a longer parameter fit.** Against a 180-day fit sharing the same background map, the gain is 0.01 to 0.06 and every interval includes zero.
+
+    **Decision.** `etas_cascade` is the bar for M4+ forecasts. The next work is the early hours and days of large sequences.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside

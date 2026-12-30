@@ -24,22 +24,24 @@ the time (finding 139). Two targets follow:
 
 ## Experiments, in order
 
-### 1. ETAS on the long catalog
+### 1. ETAS inside large sequences
 
-INGV serves `M≥2` for Italy from 1985. The current fit uses about six months.
+The long-catalog fit is done ([result](etas-long-catalog.md), finding 141). ETAS
+with the cascade correction beats every simple baseline, except in the L'Aquila
+and central Italy years, when a forecast matters most.
 
-1. **Measure completeness by year** on the stored pull
-   (`data/raw/ingv/long_catalog`, finding 139). Magnitudes change from Md to ML
-   around 2005, so fit 2005 onward first and treat earlier years as a check.
-2. **Make the fit sparse.** `fit_etas` builds the full event-by-event matrix.
-   Triggering stops at 365 days, so a list of pairs within that lag gives the
-   same likelihood. Test it against the dense fit on the current catalog.
-3. **Refit on rolling origins** with yearly test periods. Report L'Aquila 2009,
-   Emilia 2012 and central Italy 2016 separately from quiet years.
-4. **Simulate cascades** to replace first-generation forecasts, which undercount.
+1. **Model missing small events.** After a large shock the network misses small
+   events for hours. Estimate completeness as a function of time since the shock
+   and its magnitude, and correct the fit and the forecast history.
+2. **Update parameters during a sequence.** Let productivity adapt to the events
+   seen so far, using only past data.
+3. **Simulate cascades** and compare them with the mean correction. Simulation
+   gives count distributions, which are wider than Poisson.
+4. **Add the cascade model to the daily cycle** as a new, separate series. Keep
+   the existing series fixed.
 
-*Reading:* ETAS must beat the recent-activity blend of finding 129, not only the
-stationary rate. Use whole-sequence or yearly blocks for intervals.
+*Reading:* score 2009, 2012, 2016 and 2017 separately. These four years are now
+seen data for model choice. Only the prospective daily series is unseen.
 
 ### 2. A neural correction to ETAS
 
@@ -47,7 +49,7 @@ Model only what ETAS misses, with ETAS intensity as the offset. In the
 [EarthquakeNPP benchmark](https://arxiv.org/abs/2410.08226v3) none of five neural
 point processes beat ETAS, so a replacement model is a poor bet.
 
-*Blocked by:* experiment 1. *Reading:* information gain per event on later years,
+*Bar to beat:* `etas_cascade`, on the rolling years of finding 141. *Reading:* information gain per event on later years,
 over several seeds. Zero is the expected result.
 
 ### 3. Denser catalogs from waveforms
@@ -139,7 +141,7 @@ Other pages cite these codes.
 | B2: published VLF observables | Proxies only (item 122); needs experiment 4 |
 | B3: raw samples | Blocked, no host (item 111) |
 | B4: second receiver | Possible through experiment 4 |
-| C1: ETAS | Done (items 119, 125); extended by experiment 1 |
+| C1: ETAS | Done (items 119, 125); long catalog done (finding 141) |
 | C2: seed ensembles | Done (item 112) |
 | C3: small claim model | Satisfied (item 123) |
 | C4: label-free encoder | Done (items 116, 117); no new variants |

@@ -104,6 +104,7 @@ nav:
       - VLF tile pretraining: vlf-tile-pretraining.md
       - Count target: count-target.md
       - ETAS baseline: etas-baseline.md
+      - ETAS on the long catalog: etas-long-catalog.md
       - VLF ionosphere observables: vlf-ionosphere-observables.md
       - Pre-registration v1 (withdrawn): pre-registration.md
       - Pre-registration v2: pre-registration-v2.md
