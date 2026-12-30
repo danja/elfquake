@@ -52,11 +52,16 @@ receivers log ICV are not stated. The request is in `HUMANS.md`.
 *Reading:* follow the [source checklist](source-inventory.md#3-source-checklist-criteria)
 before use. Register the analysis before comparing it with earthquakes.
 
-### 3. A positive control for VLF
+### 3. Finish the positive control for VLF
 
-Test whether the Cumiana features detect solar flares listed in the GOES X-ray
-record. Daytime flares change VLF propagation. If the pipeline cannot see them,
-a null result on earthquakes says little about the ionosphere.
+Daytime solar flares change the lower ionosphere at known times. If the VLF features
+cannot show them, a null result on earthquakes says little. Cumiana has only had weak
+flares under a low sun (finding 146). Rerun it after 2027-02-16, not before, so the
+registered test window stays unread. Use M1+ flares with the sun above 20 degrees.
+
+*On hold:* the Moshiri write-up is on the local branch `vlf-flare-control`. Do not
+merge, push or publish it until the data provider agrees to publication
+([terms](vlf-japan-isee.md#training-credit)). That branch replaces finding 146.
 
 ## Keep running
 

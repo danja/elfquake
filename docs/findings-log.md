@@ -675,6 +675,8 @@ onward are the detailed findings record.
 
     **Decision.** Candidate for a new live 1-day M2.5+ variant beside the frozen ones. Do not change the frozen model.
 
+146. **The solar flare control is inconclusive at Cumiana so far, 2026-12-30.** `src/elfquake/models/vlf_flare_control.py` tests whether VLF levels respond to flares in the GOES lists. No earthquake data used. From December 12 to 30 there were ten C-class flares with the sun above 5 degrees and nothing stronger. The response is 0.13 dB at 5.5 to 9 kHz (p 0.74) and -0.06 dB at 9 to 14 kHz (p 0.68). Ten flares can only reveal about 0.8 dB. Rerun after 2027-02-16 with M1+ flares and a higher sun. The Moshiri part is unpublished until the data provider agrees.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside

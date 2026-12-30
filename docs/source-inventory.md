@@ -17,6 +17,7 @@ Italy remains the production scope. Japan sources are maintained in a separate n
 | **INFREP VLF/LF network** | Transmitter amplitude paths, one receiver at L'Aquila | `https://infrep.iwf.oeaw.ac.at/data-access/` | not stated | *Candidate* (2026-12-30): on request, 60-second data; terms and station dates not stated. No sample pulled. See finding 139. |
 | **NOAA SWPC** | Solar & geomagnetic indices | `https://services.swpc.noaa.gov/json/` | JSON | **Usable**: monthly solar cycle; rolling indexes (Kp, Dst, GOES X-ray). |
 | **NOAA/NCEI GOES SEM**| GOES XRS science archives| `https://www.ncei.noaa.gov/instruments/solar-space-observing/particle-detectors/sem/goes/access/` | NetCDF | **Usable**: historical GOES-15 NetCDF archive (2010–2020) confirmed. |
+| **NOAA/NCEI GOES-19 flare list** | Solar flare times and sizes | `https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes19/l2/data/xrsf-l2-flsum_science/` | NetCDF, about 45 kB a day | **Usable** (2026-12-30): `scripts/fetch-goes-flares.sh`. Some days are missing. |
 | **GFZ Kp** | Planetary Kp/ap archive | `https://kp.gfz.de/app/files/Kp_ap_since_1932.txt` | text | **Usable**: historical Kp/ap data since 1932 confirmed. |
 | **Kyoto WDC Dst** | Dst hourly index | `https://wdc.kugi.kyoto-u.ac.jp/dstdir/` | text, HTML | **Usable**: final (to 2020) and provisional (to 2026) pages confirmed. |
 | **Space Weather Canada**| Daily F10.7 solar flux | `https://www.spaceweather.gc.ca/solar_flux_data/daily_flux_values/fluxtable.txt` | text | **Usable**: daily archive since 2004 confirmed. |

@@ -2,6 +2,12 @@
 
 Log of what went wrong, why, and what prevents a repeat. Newest first.
 
+## 2026-12-30: A command waited for input that never came
+
+A leftover `cat > file` with no input stood first in a long command, so nothing after it
+ran for three minutes. Remove placeholder lines before running, and check that a silent
+background command has started its real work.
+
 ## 2026-12-30: Live pull sized for quiet years
 
 **What happened.** The first `etas-live-cycle.sh` asked for the oldest 355 days of
