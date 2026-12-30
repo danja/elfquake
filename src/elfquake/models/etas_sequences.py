@@ -151,14 +151,18 @@ def components(model, grid, catalog, anchors, horizon, missing=None):
     return background, ahead, week
 
 
-def run(events_csv, first_year, last_year, data_end, device="auto", start=None):
-    """`start` maps model name to starting parameters, to skip the slow global search."""
+def run(events_csv, first_year, last_year, data_end, device="auto", start=None, *, since=START, sets=SETS, choose=None):
+    """`start` maps model name to starting parameters, to skip the slow global search.
+
+    `since` is the first catalog day. `choose(t, magnitudes, cells)` picks the events that
+    open the shock windows; the default is every M5+ in the scored cells.
+    """
     polygons = italy_polygons()
     region = grids(polygons)[1]
     projection = Projection(*np.mean(region, axis=0)[:2])
     grid = scoring_grid(projection, polygons)
     touching = neighbours(grid)
-    t, lat, lon, mag = load_catalog(events_csv, magnitude_min=CATALOG_MIN, start_utc=START)
+    t, lat, lon, mag = load_catalog(events_csv, magnitude_min=CATALOG_MIN, start_utc=since)
     keep = cell_indices(lat, lon, region) >= 0
     t2, lat2, lon2, mag2 = (v[keep] for v in (t, lat, lon, mag))
     x2, y2 = projection.xy(lat2, lon2)
@@ -167,12 +171,12 @@ def run(events_csv, first_year, last_year, data_end, device="auto", start=None):
     cells = grid.index(x, y)
     size = int(grid.active.sum())
     first_shock = isolated(t, x, y, mag)
-    shocks = np.flatnonzero((mag >= SHOCK - 1e-9) & (cells >= 0))
-    end = float(days_since(START, [data_end])[0])
-    kept = {s: {} for s in SETS}
+    shocks = choose(t, mag, cells) if choose else np.flatnonzero((mag >= SHOCK - 1e-9) & (cells >= 0))
+    end = float(days_since(since, [data_end])[0])
+    kept = {s: {} for s in sets}
     fits, start = {}, dict(start or {})
     for year in range(first_year, last_year + 1):
-        begin, stop = days_since(START, [f"{year}-01-01T00:00:00Z", f"{year + 1}-01-01T00:00:00Z"])
+        begin, stop = days_since(since, [f"{year}-01-01T00:00:00Z", f"{year + 1}-01-01T00:00:00Z"])
         stop = min(stop, end)
         old = t2 < begin
         curve = fit_detection(t2[old], x2[old], y2[old], mag2[old])
@@ -190,7 +194,7 @@ def run(events_csv, first_year, last_year, data_end, device="auto", start=None):
         fits[str(year)] = {"detection_curve": [round(v, 3) for v in curve], "b_value": round(b, 3),
                            "excluded_hours": round(24 * sum(g[1] - g[0] for g in gaps), 1),
                            **{k: m.summary()["parameters"] for k, (m, _) in models.items()}}
-        for name in SETS:
+        for name in sets:
             horizon = HORIZON[name]
             if name.startswith("shock"):
                 anchors = t[shocks] + ISSUE_DELAY
