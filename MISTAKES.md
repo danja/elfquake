@@ -2,6 +2,13 @@
 
 Log of what went wrong, why, and what prevents a repeat. Newest first.
 
+## 2026-12-30: A pass mark that the old method also passed
+
+The test of a new 95% range asked only for 90% of counts inside. The method it was
+meant to replace scored 100% on the same sets, and very wide ranges pass by
+construction. Before fixing a pass mark, check that it includes the current method and
+a cost for width, and that the test sets hold cases that could fail.
+
 ## 2026-12-30: A command waited for input that never came
 
 A leftover `cat > file` with no input stood first in a long command, so nothing after it

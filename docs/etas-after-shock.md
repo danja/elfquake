@@ -48,6 +48,39 @@ A replay of the M5.5 of 2026-10-23, 3.1 hours after it, expected 28.1 events of
 M2.5+ in one day and 62.8 in seven. The retrospective test gave 28.3 and 62.0. The
 replay used the catalog as revised by 2026-12-30.
 
+## The 7-day M4+ range
+
+A second attempt, 2026-12-30. **Not adopted.** Code:
+`src/elfquake/models/etas_shock_range.py`.
+
+The 7 misses come from three events: May 2012, late October 2016 and January 2017. The
+frozen method learns its multiplier from M2.5+ counts and treats it as exact. The new
+method learns from M4+ counts, averages over all plausible settings, and counts the
+overlapping windows of one sequence as one. The method and a pass mark of 90% inside
+were fixed before the two unseen sets were scored.
+
+| 7-day M4+ windows | Count | Inside, frozen method | Inside, new method |
+| --- | ---: | ---: | ---: |
+| After an M5+, 2009 to 2026 (already seen) | 30 | 23 | 28 |
+| After an M5+, 1990 to 2004 (unseen) | 11 | 11 | 11 |
+| After an M4.5 to 4.9, 2009 to 2026 (unseen) | 33 | 33 | 33 |
+
+The new method met the pass mark, but the frozen method met it too. The unseen
+sets hold mostly small counts (23 of the 33 had no M4+), so they cannot tell the two
+apart. The pass mark was too weak because it ignored width.
+Three of the 33 also overlap windows already seen, including the one with 30 events.
+
+| M4+ expected in 7 days | New 95% range |
+| ---: | ---: |
+| 0.3 | 0 to 3 |
+| 1.7 | 0 to 10 |
+| 5 | 0 to 28 |
+| 16 | 0 to 86 |
+
+These ranges are honest but say little. They still miss the two windows of late October
+2016, with 30 and 29 events against upper limits of 19 and 18. About 15 sequences are
+too few to do better this way. The live series stays unchanged.
+
 ## Limits
 
 * The first hours of a live catalog hold fewer events than the revised catalog used

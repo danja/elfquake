@@ -677,6 +677,8 @@ onward are the detailed findings record.
 
 146. **The solar flare control is inconclusive at Cumiana so far, 2026-12-30.** `src/elfquake/models/vlf_flare_control.py` tests whether VLF levels respond to flares in the GOES lists. No earthquake data used. From December 12 to 30 there were ten C-class flares with the sun above 5 degrees and nothing stronger. The response is 0.13 dB at 5.5 to 9 kHz (p 0.74) and -0.06 dB at 9 to 14 kHz (p 0.68). Ten flares can only reveal about 0.8 dB. Rerun after 2027-02-16 with M1+ flares and a higher sun. The Moshiri part is unpublished until the data provider agrees.
 
+147. **A wider 7-day M4+ range after an M5+ passes its test but is not worth using, 2026-12-30.** [Forecasts After an M5+](etas-after-shock.md#the-7-day-m4-range). Averaging over the range settings raises the seen windows inside from 23 to 28 of 30. On two unseen sets it holds 11 of 11 and 33 of 33, but so does the frozen method, so those sets cannot separate them. The gain comes from width: 0 to 28 for 5 expected events. It still misses late October 2016. **Decision.** No live change. Counts after a shock vary too much between about 15 sequences for a useful 7-day M4+ range. Try the chance of at least one large event instead.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside

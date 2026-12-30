@@ -16,6 +16,8 @@ prompted this were known, so the 2009 to 2026 windows after an M5+ cannot confir
 
 Unseen sets: `old`, M5+ from 1990 to 2004, and `smaller`, M4.5 to 4.9 since 2009 with no
 M5+ in the 30 days before.
+
+Outcome: passed, but so did `current`, and the ranges are too wide to use. Not adopted.
 """
 
 from __future__ import annotations
