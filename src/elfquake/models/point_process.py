@@ -34,6 +34,7 @@ from pathlib import Path
 import numpy as np
 
 from elfquake.features.common import parse_utc
+from elfquake.features.vlf_credits import embedding_credits
 
 BIN_MINUTES = 30
 HOUR_HARMONICS = 2
@@ -167,6 +168,7 @@ def evaluate_point_process(
 
     base_ll, base_theta = fit_and_score(base)
     report = {
+        "data_credits": embedding_credits(vlf_source, embeddings_csv),
         "era_start_utc": era_start_utc,
         "holdout_start_utc": holdout_time.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "holdout_end_utc": end.strftime("%Y-%m-%dT%H:%M:%SZ"),

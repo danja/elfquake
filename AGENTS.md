@@ -54,7 +54,7 @@ Use `.codex/skills/` for concise workflow skills that capture repeatable reposit
 
 ## Data Rules
 
-* Limit project data to Italy.
+* Keep earthquake targets and evaluation Italy-scoped. Japan data may be used for scientific research training with source credit. For Moshiri VLF, preserve the dataset citation and publication contact requirement in `docs/vlf-japan-isee.md`.
 * Store raw source records unchanged before normalization.
 * Normalize timestamps to UTC.
 * Preserve source identifiers, source URIs, and uncertainty fields.

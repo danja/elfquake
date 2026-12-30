@@ -116,7 +116,7 @@ class EtasModel:
 
     def expected_counts(self, *, anchor_days: np.ndarray, horizon_days: float,
                         rectangles: list[tuple[float, float, float, float]],
-                        samples: int = 4000, seed: int = 7) -> np.ndarray:
+                        samples: int = 4000, seed: int = 7, trigger_catalog=None) -> np.ndarray:
         """Expected events in each rectangle over [anchor, anchor + horizon).
 
         Background plus first-generation triggering from every catalog event
@@ -124,13 +124,19 @@ class EtasModel:
         """
         p = self.params
         background = self._background_cell_mass(rectangles)
-        spatial = self._trigger_cell_mass(rectangles, samples, seed)
-        kappa = p["K"] * np.exp(p["alpha"] * (self.magnitudes - self.m0))
+        # Only triggering sees updates. The fitted background and summary stay fixed.
+        if trigger_catalog is None:
+            times, x, y, magnitudes = self.times, self.x, self.y, self.magnitudes
+        else:
+            times, lat, lon, magnitudes = trigger_catalog
+            x, y = self.projection.xy(lat, lon)
+        spatial = self._trigger_cell_mass(rectangles, samples, seed, x, y, magnitudes)
+        kappa = p["K"] * np.exp(p["alpha"] * (magnitudes - self.m0))
         out = np.zeros((len(anchor_days), len(rectangles)))
         for a, start in enumerate(anchor_days):
-            before = self.times < start
+            before = times < start
             if before.any():
-                elapsed = start - self.times[before]
+                elapsed = start - times[before]
                 mass = _omori_cdf(elapsed + horizon_days, p) - _omori_cdf(elapsed, p)
                 out[a] = (kappa[before] * mass) @ spatial[before]
             out[a] += p["mu"] * horizon_days * background
@@ -148,7 +154,7 @@ class EtasModel:
             mass.append(float((weights * px * py).sum()))
         return np.array(mass)
 
-    def _trigger_cell_mass(self, rectangles, samples, seed):
+    def _trigger_cell_mass(self, rectangles, samples, seed, x, y, magnitudes):
         """Fraction of each event's spatial kernel inside each rectangle (Monte Carlo)."""
         p = self.params
         rng = np.random.default_rng(seed)
@@ -156,12 +162,12 @@ class EtasModel:
         angle = rng.random(samples) * 2 * np.pi
         # Inverse CDF of r for f(r|m): F(r) = 1 - (1 + r^2/d)^(1-q).
         unit_r2 = (1.0 - uniform) ** (1.0 / (1.0 - p["q"])) - 1.0
-        out = np.zeros((len(self.times), len(rectangles)))
-        d = p["D"] ** 2 * np.exp(p["gamma"] * (self.magnitudes - self.m0))
-        for i in range(len(self.times)):
+        out = np.zeros((len(magnitudes), len(rectangles)))
+        d = p["D"] ** 2 * np.exp(p["gamma"] * (magnitudes - self.m0))
+        for i in range(len(magnitudes)):
             r = np.sqrt(unit_r2 * d[i])
-            sx = self.x[i] + r * np.cos(angle)
-            sy = self.y[i] + r * np.sin(angle)
+            sx = x[i] + r * np.cos(angle)
+            sy = y[i] + r * np.sin(angle)
             for k, (x0, x1, y0, y1) in enumerate(rectangles):
                 out[i, k] = np.mean((sx >= x0) & (sx < x1) & (sy >= y0) & (sy < y1))
         return out
@@ -351,9 +357,30 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def cell_indices(lat, lon, cells_deg):
+    """Assign shared boundaries to the first matching cell."""
+    cell_of = np.full(len(lat), -1)
+    for k, (la, lo, size) in enumerate(cells_deg):
+        inside = (np.abs(lat - la) <= size / 2) & (np.abs(lon - lo) <= size / 2) & (cell_of < 0)
+        cell_of[inside] = k
+    return cell_of
+
+
+def _cell_deviance(observed, mu):
+    mu = np.clip(mu, 1e-12, None)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        term = np.where(observed > 0, observed * np.log(observed / mu), 0.0)
+    return 2.0 * (term - (observed - mu))
+
+
+def daily_deviance(observed, mu):
+    return _cell_deviance(observed, mu).mean(axis=1)
+
+
 def catalog_check(*, events_csv: Path, cells_deg, magnitude_min: float, origin_utc: str,
                   burn_in_days: float, fit_end_utc: str, test_end_utc: str,
-                  step_hours: float = 24.0, device: str = "auto") -> dict[str, object]:
+                  step_hours: float = 24.0, device: str = "auto",
+                  original_cells: int | None = None) -> dict[str, object]:
     """ETAS against stationary per-cell rates on catalog-only 1-day counts.
 
     Needs no VLF, so it can use months of catalog. Fit on [burn_in, fit_end),
@@ -370,20 +397,14 @@ def catalog_check(*, events_csv: Path, cells_deg, magnitude_min: float, origin_u
     test_end = float(days_since(origin_utc, [test_end_utc])[0])
     model = fit_etas(times=times, latitudes=lat, longitudes=lon, magnitudes=mag, m0=magnitude_min,
                      fit_start=burn_in_days, fit_end=fit_end, projection=projection, device=device)
-    weights = model.background_weights
-    model.times, model.magnitudes = times, mag
-    model.x, model.y = projection.xy(lat, lon)
-    model.background_weights = np.concatenate(
-        [weights, np.full(len(times) - len(weights), float(weights.mean()))]
-    )
     rectangles = [projection.cell_rectangle(*cell) for cell in cells_deg]
     anchors = np.arange(fit_end, test_end - 1.0 + 1e-9, step_hours / 24.0)
-    expected = model.expected_counts(anchor_days=anchors, horizon_days=1.0, rectangles=rectangles)
+    expected = model.expected_counts(
+        anchor_days=anchors, horizon_days=1.0, rectangles=rectangles,
+        trigger_catalog=(times, lat, lon, mag),
+    )
 
-    cell_of = np.full(len(times), -1)
-    for k, (la, lo, size) in enumerate(cells_deg):
-        inside = (np.abs(lat - la) <= size / 2) & (np.abs(lon - lo) <= size / 2) & (cell_of < 0)
-        cell_of[inside] = k
+    cell_of = cell_indices(lat, lon, cells_deg)
     observed = np.zeros_like(expected)
     for a, start in enumerate(anchors):
         window = (times >= start) & (times < start + 1.0)
@@ -393,10 +414,7 @@ def catalog_check(*, events_csv: Path, cells_deg, magnitude_min: float, origin_u
     rate = np.maximum(rate, 0.5 / (fit_end - burn_in_days))
 
     def per_day(mu):
-        mu = np.clip(mu, 1e-12, None)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            term = np.where(observed > 0, observed * np.log(observed / mu), 0.0)
-        return (2.0 * (term - (observed - mu))).mean(axis=1)
+        return daily_deviance(observed, mu)
 
     def deviance(mu):
         return float(per_day(mu).mean())
@@ -411,7 +429,7 @@ def catalog_check(*, events_csv: Path, cells_deg, magnitude_min: float, origin_u
         picks = rng.choice(starts, size=int(np.ceil(len(gain) / block)))
         boot.append(np.concatenate([gain[i:i + block] for i in picks])[:len(gain)].mean())
     days_with_events = int((observed.sum(axis=1) > 0).sum())
-    return {
+    report = {
         "etas": model.summary(),
         "test_days": int(len(anchors)),
         "test_events": int(observed.sum()),
@@ -432,3 +450,23 @@ def catalog_check(*, events_csv: Path, cells_deg, magnitude_min: float, origin_u
             "etas": round(float(expected.sum(axis=1).mean()), 3),
         },
     }
+    if original_cells is not None:
+        if not 0 < original_cells < len(cells_deg):
+            raise ValueError("need both original and additional cells")
+        report["per_cell"] = {
+            "events": observed.sum(axis=0).astype(int).tolist(),
+            "cell_rate": _cell_deviance(observed, cell_rate).mean(axis=0).tolist(),
+            "etas": _cell_deviance(observed, expected).mean(axis=0).tolist(),
+        }
+        report["groups"] = {}
+        for name, group in (("original", slice(None, original_cells)),
+                            ("additional", slice(original_cells, None))):
+            y = observed[:, group]
+            report["groups"][name] = {
+                "cells": y.shape[1], "events": int(y.sum()),
+                "deviance": {
+                    key: float(daily_deviance(y, mu[:, group]).mean())
+                    for key, mu in (("cell_rate", cell_rate), ("etas", expected))
+                },
+            }
+    return report

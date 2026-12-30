@@ -7,14 +7,25 @@ Nagoya University ISEE has supplied three official plot/viewer entry points and 
 * [Ground-observation data policy and catalog](https://ergsc.isee.nagoya-u.ac.jp/data_info/ground.shtml.ja#jump14)
 * [VLF CDF archive](https://ergsc.isee.nagoya-u.ac.jp/data/ergsc/ground/vlf/)
 
-The archive lists passive ground VLF/ELF stations including Athabasca, Gakona, Husafell, Istok, Kapuskasing, Maimaga, Moshiri, Nain, and Oulujarvi. The source is scientifically restricted and is not part of the Italy production dataset. The project contact has confirmed that this work is permitted for scientific use; the remaining gate is a reproducible file pull with station metadata and units.
+The archive lists passive ground VLF/ELF stations including Athabasca, Gakona, Husafell, Istok, Kapuskasing, Maimaga, Moshiri, Nain, and Oulujarvi. The source is scientifically restricted and is not part of the Italy production dataset. The project contact confirmed scientific research use. Moshiri observations can be used in credited label-free pretraining alongside Cumiana. Earthquake targets remain in Italy.
+
+## Training credit
+
+Credit K. Shiokawa and Y. Otsuka (2022) for the [Moshiri crossed-loop magnetic field dataset](https://www.isee.nagoya-u.ac.jp/doi/10.34515/DATA_GND-0032-0002-0201_v01.html),
+distributed by the ERG Science Center, ISEE, Nagoya University,
+[doi:10.34515/DATA.GND-0032-0002-0201_v01](https://doi.org/10.34515/DATA.GND-0032-0002-0201_v01).
+Retain this credit with results derived from a joint encoder, including Italy-only embeddings.
+
+The CDF `Rules_of_use` request contacting Kazuo Shiokawa before publication or presentation.
+See the [station acknowledgements](https://stdb2.isee.nagoya-u.ac.jp/vlf/vlf_stations.html)
+and the [VLF-CHAIN reference](https://doi.org/10.1002/2014JA020161).
 
 ## Current Status
 
 * Plot and archive pages: verified.
 * Machine-readable CDF archive: verified.
 * Scientific-use permission: confirmed by the project contact; retain the archive caveats with any derived result.
-* Nonempty CDF samples: the original verified Moshiri samples plus the July 2026 sequence; the newest validated local file is `isee_vlf_mos_2026072723_v01.cdf`.
+* Nonempty CDF samples: the December 29 inventory contains 1,472 local CDF files. The pretraining index ends at December 1, 2026 00:00 UTC.
 * Additional public coverage: the ISEE quick-look archive exposes 2026 daily spectrogram directories for Kagoshima and a 2026 network viewer. These are image products, not a substitute for native CDF samples.
 * CDF discovery limitation: archive responses, rather than directory timestamps, are the reliable discovery mechanism. On 2026-07-30 the July listing ended at `2026072723`; no July 28--30 Moshiri filenames were returned. Kagoshima's July CDF listing returned no filenames.
 * Japan seismic alignment: 319 normalized USGS events and 26 mature weekly windows; both January and June samples now have one overlapping mature window.

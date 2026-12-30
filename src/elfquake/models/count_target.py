@@ -52,6 +52,7 @@ from pathlib import Path
 import numpy as np
 
 from elfquake.features.common import parse_utc
+from elfquake.features.vlf_credits import embedding_credits
 
 RECENT_DAYS = (1, 7, 30)
 # ETAS is fitted on the whole M>=1.5 catalog (from its first day), with the
@@ -225,6 +226,7 @@ def evaluate_count_target(
     # time of day. A diurnal artifact survives this null; a precursor does not.
     day_aligned = [score(prepare(shifted)) for shifted in _day_shifted(vlf_raw, anchors)]
     report = {
+        "data_credits": embedding_credits(vlf_source, embeddings_csv),
         "schema": "elfquake.count_target.v1",
         "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "labeled_csv": str(labeled_csv),
@@ -344,22 +346,12 @@ def _etas_expected(anchors, cells, cell_centre, events_csv, magnitude_min, holdo
     )
     # Forecasts condition on the whole catalog up to each anchor, not only on
     # events before the fit cut-off: parameters are frozen, history is not.
-    model.times, model.x, model.y, model.magnitudes = (
-        times, *projection.xy(lat, lon), mag
-    )
-    model.background_weights = _extend_weights(model.background_weights, len(times))
     rectangles = [projection.cell_rectangle(*cell) for cell in rectangles_deg]
     expected = model.expected_counts(
-        anchor_days=days_since(ETAS_ORIGIN_UTC, anchors), horizon_days=1.0, rectangles=rectangles
+        anchor_days=days_since(ETAS_ORIGIN_UTC, anchors), horizon_days=1.0, rectangles=rectangles,
+        trigger_catalog=(times, lat, lon, mag),
     )
     return expected, model.summary()
-
-
-def _extend_weights(weights, length):
-    """Background weights for events after the fit cut-off: the fitted mean."""
-    if len(weights) >= length:
-        return weights[:length]
-    return np.concatenate([weights, np.full(length - len(weights), float(weights.mean()))])
 
 
 def _null_summary(values, real):

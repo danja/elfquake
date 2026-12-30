@@ -65,6 +65,19 @@ class EtasFitTests(unittest.TestCase):
                         fit_start=10.0, fit_end=120.0, projection=Projection(42.0, 12.0),
                         device="cpu", steps=200, declustering_rounds=1)
 
+    def test_new_event_only_changes_later_forecast(self):
+        model = self._fit(clustered=True)
+        args = dict(anchor_days=[120., 121.], horizon_days=1.,
+                    rectangles=[model.projection.cell_rectangle(42., 12., 1.5)])
+        original = model.expected_counts(**args)
+        t, lat, lon, m = _synthetic_catalog(True)
+        history = tuple(np.append(a[t < 120], v)
+                        for a, v in zip((t, lat, lon, m), (120., 42., 12., 4.)))
+        updated = model.expected_counts(trigger_catalog=history, **args)
+        self.assertAlmostEqual(original[0, 0], updated[0, 0])
+        self.assertGreater(updated[1, 0], original[1, 0])
+        np.testing.assert_array_equal(original, model.expected_counts(**args))
+
     def test_clustering_raises_the_branching_ratio(self) -> None:
         background = self._fit(clustered=False).summary()["branching_ratio"]
         clustered = self._fit(clustered=True).summary()["branching_ratio"]

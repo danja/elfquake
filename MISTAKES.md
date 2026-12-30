@@ -2,6 +2,40 @@
 
 Log of what went wrong, why, and what prevents a repeat. Newest first.
 
+## 2026-12-30 — Attributed an equal-epoch gain to the extra station
+
+Finding 116b called higher Cumiana reconstruction skill evidence of transfer.
+Adding Moshiri increased updates per epoch. Pair seeds and masks and include
+a control with the same optimizer update count. On the later split in finding
+135 the direction reversed after matching updates.
+
+## 2026-12-29 — Started a mount while manual requests were pending
+
+I checked the mount table and systemd state but missed two manual mount
+processes blocked in kernel I/O. Starting backup.mount added a third
+request and the systemd filesystem check aborted because the partition was
+busy. Also inspect running mount and fsck processes before starting either
+operation. Wait for pending requests and verify the resulting mount count.
+
+## 2026-12-28 — Replaying an older snapshot moved the summary clock back
+
+Using the original training CSV to issue the recent-activity comparison
+also rewrote the daily summary from 14:09 to 13:54 UTC. Reconciliation
+accepted any fresh snapshot. Restored the newer coverage and added a test
+and a guard against moving backwards. Neither issued counts nor scores changed.
+
+During the domain checks a temporary runner also tried reading the November
+fit before it finished, and a failed edit left one duplicate experimental
+run on the prior code. Wait for successful completion and check the report
+fields before using a run. Only the final matched comparisons enter item 129.
+
+## 2026-12-28 — Held-out locations entered the ETAS background
+
+The catalog and count checks appended all later events with mean background
+weight. The time mask applied only to triggering, so future locations changed
+past forecasts. Keep the fitted background immutable and pass a separate
+trigger catalog. Test both sides of an added event (finding 125).
+
 ## 2026-08-21 — Used a null control that carried a hundred times the evidence
 
 **What happened.** The timestamp-shuffle control (`permute-spatial-targets`) was

@@ -8,6 +8,8 @@ cdflib  # NASA CDF decoding for ISEE Japan VLF archive
 h5py
 zarr
 pyvista
+matplotlib  # Offline seismic grid geometry and map rendering
+shapely>=2.1,<3  # Clip ETAS kernel mass to matching Italy land and ocean masks
 
 # Neural models. For the CUDA build on this machine install requirements-gpu.txt
 # first; pip then keeps that build. A plain install gets whatever PyPI serves.

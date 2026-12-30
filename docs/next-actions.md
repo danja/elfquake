@@ -214,10 +214,14 @@ of evidence and are the way to shorten this.
 
 ## Now
 
-0. **C1 done 2026-12-20** ([log item 119](findings-log.md)). On the catalog
-   alone, ETAS beats stationary cell rates (`+0.11` deviance per cell-day, CI
-   excludes zero). It is now part of the default count-target baseline
-   (`clustering_etas`).
+0. **Score the frozen December 29 seismic forecast** once INGV covers
+   December 30 12:00 UTC including the reporting buffer. Follow the [daily cycle](etas-baseline.md#seismic-only-daily-cycle).
+   Accumulate non-overlapping days and compare deviance with both baselines.
+   Rebuild older ETAS count comparisons before quoting them (finding 125).
+   **Compare ETAS with recent activity** on paired daily forecasts (finding 129).
+   Check mean count bias as well as deviance. The [land and sea experiment](etas-baseline.md#matched-land-and-sea-scores)
+   found no clear advantage over recent activity. Keep the 19-cell series
+   fixed. The 14:00 UTC user timer is enabled (finding 130). Verify the December 29 score after the December 30 run (finding 136).
    **B1 done 2026-12-20** ([log item 120](findings-log.md)). Residualized
    embeddings are the VLF figure to quote. On `era_4`, nothing specific to VLF
    remains once hour and space weather are fitted out.
@@ -238,9 +242,12 @@ of evidence and are the way to shorten this.
 4. **Use the GPU on label-free work while `era_4` accrues** (next section). None
    of it can produce a result on its own; it prepares the encoder that the first
    adequately powered evaluation will use.
-5. **Japan:** `ergsc.isee.nagoya-u.ac.jp` has refused connections since at least
-   2026-12-20, so the unit fails on every run. Nothing to fix locally. The 2,954
-   CDF files already pulled remain usable for pretraining (research-use only).
+5. **Keep the [Moshiri training credit](vlf-japan-isee.md#training-credit)**
+   with joint encoder outputs. After seven more days of stable captures, repeat
+   the [frozen replay](vlf-tile-pretraining.md#later-cumiana-captures) with
+   `--after 2026-12-30T08:15:00Z`. Compare tuned frequency-row UTC-hour R²
+   with the tuned spectrum and check whether the paired gain persists across
+   days. The first 44 tiles gave an inconclusive gain (finding 137).
 6. **Read `data/derived/reports/weekly/summary.tsv` each Monday.** The
    `elfquake-weekly-evaluation.timer` writes it ([log item 121](findings-log.md)).
    Read the series, not one line: the raw embedding increment went from `+0.0124`
@@ -258,12 +265,10 @@ cheap. In order:
 1. **Environment. Done 2026-12-20:** CUDA PyTorch 2.14.1, device chosen at run
    time, CPU fallback.
 2. **C4 tile encoder. First runs done 2026-12-20**
-   ([log item 116](findings-log.md)). RoPE beats every cheap fill, learned
-   positions do not, and Japan pretraining lifts Cumiana skill from `0.11` to
-   `0.27`. With frequency-row pooling and a per-station probe, the embeddings
-   recover the hour better than the raw spectrum on both stations
-   ([log item 117](findings-log.md)). The encoder is ready as a candidate
-   input; nothing is waiting on it except `era_4` transitions.
+   ([log item 116](findings-log.md)). The apparent benefit of joint
+   training reversed at equal optimizer updates on the December 29 split,
+   and neither encoder beat the spectrum on the hour probe (item 135).
+   Keep the registered evaluation unchanged.
 3. **Re-run after each week of `era_4`.** `SOURCES="cumiana japan"
    POSITION=rope ./scripts/run-vlf-tile-pretraining.sh`. Read
    `skill_vs_best_cheap_by_source.cumiana`, never the pooled figure.

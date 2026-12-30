@@ -34,6 +34,7 @@ from pathlib import Path
 
 import numpy as np
 
+from elfquake.features.vlf_credits import tile_credits
 from elfquake.features.vlf_tiles import TILE_FREQ_BINS, TILE_TIME_BINS, load_tiles
 from elfquake.models.torch_device import describe_device, select_device
 
@@ -117,7 +118,9 @@ def pretrain_vlf_tile_mae(
         if first_state is None:
             first_state = (model, row_embeddings)
 
+    credits = tile_credits(index)
     report = {
+        "data_credits": credits,
         "schema": "elfquake.vlf_tile_mae.v1",
         "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "device": describe_device(run_device),
@@ -146,6 +149,7 @@ def pretrain_vlf_tile_mae(
         checkpoint_out.parent.mkdir(parents=True, exist_ok=True)
         torch.save({
             "state_dict": model.state_dict(),
+            "data_credits": credits,
             "config": report["config"],
             "normalization": stats,
             "seed": seeds[0],
@@ -579,6 +583,9 @@ def _write_embeddings(path: Path, embeddings: np.ndarray, index, holdout: set[in
     path.parent.mkdir(parents=True, exist_ok=True)
     fields = ["tile_index", "source", "station", "era", "start_utc", "end_utc", "split"]
     # Time-pooled, one block per frequency row of patches (log item 117).
+    credit = " ".join(tile_credits(index))
+    if credit:
+        fields.append("encoder_data_credit")
     fields += [f"vlf_tile_emb_{i:04d}" for i in range(embeddings.shape[1])]
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle, lineterminator="\n")
@@ -587,5 +594,6 @@ def _write_embeddings(path: Path, embeddings: np.ndarray, index, holdout: set[in
             writer.writerow(
                 [i, row["source"], row["station"], row["era"], row["start_utc"], row["end_utc"],
                  "holdout" if i in holdout else "train"]
+                + ([credit] if credit else [])
                 + [f"{value:.6g}" for value in embeddings[i]]
             )

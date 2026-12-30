@@ -1,0 +1,9 @@
+[Unit]
+Description=ELFQuake daily INGV count forecast and scoring
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/github/elfquake
+ExecStart=%h/github/elfquake/scripts/seismic-cycle.sh
+TimeoutStartSec=2h
+Nice=10

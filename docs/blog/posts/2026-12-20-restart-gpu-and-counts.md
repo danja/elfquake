@@ -59,7 +59,7 @@ cheap, and that is where it went:
 ## Later the same day
 
 * **ETAS is in** ([ETAS Baseline](../../etas-baseline.md)). On months of
-  catalog it beats stationary cell rates by about 0.11 deviance per cell-day, a
+  catalog it beats stationary cell rates by 0.08–0.093 deviance per cell-day (corrected December 28), a
   gain whose interval excludes zero. On `era_4` it does not yet improve on
   recent counts plus hour.
 * **B1 removes the rest.** With hour of day, Kp, Dst and F10.7 fitted out of the

@@ -132,6 +132,33 @@ class TileMaeTests(unittest.TestCase):
             self.assertEqual(len(rows), 60)
             self.assertEqual({row["split"] for row in rows}, {"train", "holdout"})
 
+    def test_moshiri_credit_follows_joint_encoder(self):
+        import torch
+        from elfquake.features.vlf_credits import MOSHIRI_CREDIT, embedding_credits
+        from elfquake.models.vlf_tile_mae import pretrain_vlf_tile_mae
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            prefixes = [root / "italy", root / "japan"]
+            for prefix, source in zip(prefixes, ("cumiana", "isee_japan")):
+                _synthetic_tiles(prefix, source, 24, datetime(2026, 1, 1, tzinfo=timezone.utc))
+            index = prefixes[1].with_suffix(".index.csv")
+            index.write_text(index.read_text().replace(",isee_japan,isee_japan,", ",isee_japan,mos,"))
+            csv_path, checkpoint = root / "emb.csv", root / "model.pt"
+            report = pretrain_vlf_tile_mae(
+                tile_prefixes=prefixes, out_path=root / "report.json", embeddings_out=csv_path,
+                checkpoint_out=checkpoint, epochs=1, width=32, depth=1, heads=2, device="cpu")
+            self.assertEqual(report["data_credits"], [MOSHIRI_CREDIT])
+            self.assertEqual(torch.load(checkpoint, weights_only=True)["data_credits"], [MOSHIRI_CREDIT])
+            with csv_path.open() as handle:
+                rows = list(csv.DictReader(handle))
+            self.assertEqual({r["source"] for r in rows}, {"cumiana", "isee_japan"})
+            self.assertTrue(all(r["encoder_data_credit"] == MOSHIRI_CREDIT for r in rows))
+            self.assertEqual(embedding_credits("embeddings", csv_path), [MOSHIRI_CREDIT])
+            self.assertEqual(embedding_credits("embeddings", index), [MOSHIRI_CREDIT])
+            self.assertEqual(embedding_credits("ionosphere", csv_path), [])
+            self.assertEqual(embedding_credits("embeddings", prefixes[0].with_suffix(".index.csv")), [])
+
     def test_rope_scores_depend_only_on_relative_offset(self) -> None:
         import torch
 
