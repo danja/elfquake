@@ -14,7 +14,7 @@ earthquake prediction capability.
   (2009-04-06, 2016-08-24, 2016-10-30). A forecast issued at midnight could not
   have caught them.
 * **The days after.** For April 7 to 14, 2009, ETAS expected 6 to 15 events a day
-  and 24 to 65 occurred.
+  and 20 to 65 occurred.
 * **Unrecorded small events.** In the half hour after an M5+, 35% of recorded
   M2.5+ events are M3.5+, against about 7% after a day. The fitted curve puts
   50% detection of M2.5 at about 2 hours after an M6 and 7 hours after an M6.5.
