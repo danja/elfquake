@@ -26,8 +26,9 @@ the time (finding 139). Two targets follow:
 
 ### 1. Let the live ETAS series run
 
-The daily series ([result](etas-sequences.md), finding 142) and the
-[after-shock series](etas-after-shock.md) are both running with frozen settings.
+The daily series ([result](etas-sequences.md), finding 142), its
+[small-events companion](etas-small-events.md#live-companion) (finding 145) and the
+[after-shock series](etas-after-shock.md) are running with frozen settings.
 Nothing to build. Do not refit the model or change the scoring during a comparison.
 
 *Reading:* use the negative binomial score, not Poisson (finding 143). The
@@ -36,25 +37,11 @@ to support them. About two M5+ a year are expected, in clusters.
 
 *Open:* the 7-day M4+ range after a shock is not usable yet.
 
-### 2. Add small events to the live 1-day forecast
-
-INGV's M2.0 to 2.4 events improve the 1-day M2.5+ forecast as triggers
-([result](etas-small-events.md), finding 145). The daily pull already holds them.
-
-1. Add a fourth model, `small`, to new 1-day forecasts, with the share, ratio and
-   shape frozen from 2009 to 2026. Leave `recent_smoothed`, `base` and `both` as they
-   are, and compare only days that have all four.
-2. Do not use it for M4+ or for 7 days.
-
-*Reading:* gain of `small` over `both` on the same days, with the same kind of shape
-for each. The retrospective gain is 0.03 nats per event, so expect a year or more
-before the live series says anything.
-
 *Not now:* our own waveform processing. Dense catalogs did no better than INGV's small
 events. The connection is slow, so agree any download over a few hundred megabytes
 first.
 
-### 3. VLF on real transmitter paths
+### 2. VLF on real transmitter paths
 
 [INFREP](https://infrep.iwf.oeaw.ac.at/?p=5) lists a receiver at L'Aquila and
 transmitter ICV (20.27 kHz, Sardinia), at 60-second resolution. This could
@@ -65,7 +52,7 @@ receivers log ICV are not stated. The request is in `HUMANS.md`.
 *Reading:* follow the [source checklist](source-inventory.md#3-source-checklist-criteria)
 before use. Register the analysis before comparing it with earthquakes.
 
-### 4. A positive control for VLF
+### 3. A positive control for VLF
 
 Test whether the Cumiana features detect solar flares listed in the GOES X-ray
 record. Daytime flares change VLF propagation. If the pipeline cannot see them,
@@ -133,9 +120,9 @@ Other pages cite these codes.
 | A4: point-process score | Done, exploratory (item 124) |
 | A5: archived VLF | Closed at Cumiana (item 111); INFREP is the new route |
 | B1: regress out known drivers | Done (item 120) |
-| B2: published VLF observables | Proxies only (item 122); needs experiment 3 |
+| B2: published VLF observables | Proxies only (item 122); needs experiment 2 |
 | B3: raw samples | Blocked, no host (item 111) |
-| B4: second receiver | Possible through experiment 3 |
+| B4: second receiver | Possible through experiment 2 |
 | C1: ETAS | Done (items 119, 125); long catalog done (finding 141) |
 | C2: seed ensembles | Done (item 112) |
 | C3: small claim model | Satisfied (item 123) |

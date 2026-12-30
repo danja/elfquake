@@ -65,6 +65,31 @@ of the 17 scored years played no part above.
 * There is no gain for M4+, and a loss at 7 days that is just clear of zero. Do not
   use the correction for those.
 
+## Live companion
+
+The results above are retrospective, so a live comparison now runs. After the
+daily [prospective series](etas-sequences.md#prospective-series) issues its 1-day
+forecast, `src/elfquake/models/etas_live_small.py` writes a companion from the same
+pull and model. It first checks that it can reproduce the original `both` forecast.
+The original files, scores and settings are not changed.
+
+| Frozen setting, fitted on 2009 to 2026 | Value |
+| --- | ---: |
+| Share of triggering moved to small events | 0.5 |
+| Ratio that equalises the totals | 0.9605 |
+| `log(shape) = a + b log(mean)`, for both models | -1.0586, 0.6226 |
+
+Shares from 0.4 to 0.6 score within 0.001 of each other. The settings are recomputed by
+`scripts/freeze-small-events.py`.
+
+Files are under `data/derived/reports/etas_live/small/`: `forecasts/`, `scores/` and
+`summary.json`. The first companion can be for 2027-01-01. The forecast for 2026-12-31
+was issued before this existed and has none. M4+ and 7 days are left out.
+
+**Reading it.** `gain_per_event_small_vs_both` compares the same days, counts and shape
+formula. The retrospective value is about 0.02 to 0.03, so a year or more is needed,
+and one large sequence can dominate it.
+
 ## What it means
 
 * **Waveform processing is not worth starting for this purpose.** Catalogs with 70,000

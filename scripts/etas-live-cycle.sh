@@ -9,3 +9,6 @@ root="${ETAS_LIVE_ROOT:-data/derived/reports/etas_live}"
 stamp="$(date -u +%Y-%m-%dT%H-%M-%SZ)"
 ./scripts/etas-live-pull.sh "data/raw/ingv/etas_live/$stamp" "$root/pulls/$stamp"
 "$python_bin" -m elfquake.models.etas_live cycle --model "$model" --pull "$root/pulls/$stamp"/*.csv --root "$root"
+# Companion with small events as triggers (docs/etas-small-events.md). It runs last
+# and only reads the files above.
+"$python_bin" -m elfquake.models.etas_live_small --model "$model" --pull "$root/pulls/$stamp"/*.csv --root "$root"
