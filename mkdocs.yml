@@ -105,6 +105,7 @@ nav:
       - Count target: count-target.md
       - ETAS baseline: etas-baseline.md
       - ETAS on the long catalog: etas-long-catalog.md
+      - ETAS in large sequences: etas-sequences.md
       - VLF ionosphere observables: vlf-ionosphere-observables.md
       - Pre-registration v1 (withdrawn): pre-registration.md
       - Pre-registration v2: pre-registration-v2.md

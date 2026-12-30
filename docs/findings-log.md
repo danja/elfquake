@@ -625,6 +625,18 @@ onward are the detailed findings record.
 
     **Decision.** `etas_cascade` is the bar for M4+ forecasts. The next work is the early hours and days of large sequences.
 
+142. **Correcting for unrecorded events and adapting to each sequence improves ETAS where it was weakest, 2026-12-30.** [ETAS in Large Sequences](etas-sequences.md). Retrospective, 2009 to 2026, on years already used for diagnosis.
+
+    **(a) Missing events are real.** In the half hour after an M5+, 35% of recorded M2.5+ events are M3.5+, against about 7% a day later. Fitted 50% detection of M2.5 returns about 7 hours after an M6.5.
+
+    **(b) Gain.** With both corrections, over plain ETAS with cascades, in nats per event: 0.11 [0.02, 0.18] for 1-day M2.5+, 0.09 [0.00, 0.16] for 1-day M4+, 0.15 [0.03, 0.23] and 0.13 [0.02, 0.21] for 7 days. The adaptive step gives most of it, and nearly all of it falls in 2009, 2012, 2016 and 2017.
+
+    **(c) After a shock.** Issued 3 hours after an M5+, plain ETAS expected 36% of the next day's M4+ events and the corrected model 83% (36 forecasts, 65 events). Forecasts still run low.
+
+    **(d) Prospective series.** Model frozen on data to 2026-12-30. The daily timer now also issues 1-day and 7-day forecasts for 231 cells. The live code reproduced the retrospective forecasts for six 2026 dates exactly.
+
+    **Decision.** Judge the corrected model on the live series only. The existing 19-cell series is unchanged.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside

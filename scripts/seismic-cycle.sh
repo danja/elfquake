@@ -14,6 +14,9 @@ mkdir -p "$root" "$raw"
 "$python_bin" -m elfquake.cli normalize-ingv-events --raw "$raw"/*.txt --out "$events"
 if [[ $# == 0 ]]; then
   "$python_bin" -m elfquake.models.seismic_cycle "$events" "$root" --daily
+  # Separate series (finding 142). It runs last, so a failure here is reported
+  # by the timer but cannot affect the 19-cell series above.
+  ./scripts/etas-live-cycle.sh
 else
   "$python_bin" -m elfquake.models.seismic_cycle "$events" "$root/$stamp.score.json" --score "$1"
 fi

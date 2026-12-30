@@ -26,23 +26,18 @@ the time (finding 139). Two targets follow:
 
 ### 1. ETAS inside large sequences
 
-The long-catalog fit is done ([result](etas-long-catalog.md), finding 141). ETAS
-with the cascade correction beats every simple baseline overall. On 7-day M4+ it
-lost in 2009, 2016 and 2023. The first two are the L'Aquila and central Italy
-sequences, when a forecast matters most.
+Two corrections are done ([result](etas-sequences.md), finding 142) and run daily
+as a prospective series. Remaining:
 
-1. **Model missing small events.** After a large shock the network misses small
-   events for hours. Estimate completeness as a function of time since the shock
-   and its magnitude, and correct the fit and the forecast history.
-2. **Update parameters during a sequence.** Let productivity adapt to the events
-   seen so far, using only past data.
-3. **Simulate cascades** and compare them with the mean correction. Simulation
-   gives count distributions, which are wider than Poisson.
-4. **Add the cascade model to the daily cycle** as a new, separate series. Keep
-   the existing series fixed.
+1. **Simulate cascades.** Forecasts issued after a shock still run low, and real
+   counts spread far wider than Poisson. Simulation gives both a better mean and
+   a full distribution to score.
+2. **Issue after shocks, not only at midnight.** Trigger a forecast 3 hours after
+   any M5+. The retrospective gain is largest there. It needs a frequent check of
+   the INGV feed.
 
-*Reading:* score 2009, 2012, 2016 and 2017 separately. These four years are now
-seen data for model choice. Only the prospective daily series is unseen.
+*Reading:* the retrospective years are all seen now. Use them to reject ideas, and
+the live series to support them. Do not refit the frozen model during a comparison.
 
 ### 2. A neural correction to ETAS
 
@@ -50,7 +45,7 @@ Model only what ETAS misses, with ETAS intensity as the offset. In the
 [EarthquakeNPP benchmark](https://arxiv.org/abs/2410.08226v3) none of five neural
 point processes beat ETAS, so a replacement model is a poor bet.
 
-*Bar to beat:* `etas_cascade`, on the rolling years of finding 141. *Reading:* information gain per event on later years,
+*Bar to beat:* the corrected model of finding 142. *Reading:* information gain per event on later years,
 over several seeds. Zero is the expected result.
 
 ### 3. Denser catalogs from waveforms
@@ -92,6 +87,10 @@ a null result on earthquakes says little about the ionosphere.
   recent activity on paired days, and check count bias as well as deviance.
   Confirm the December 29 score appears after the December 30 run (finding 136).
   Keep the 19-cell series fixed. See the [daily cycle](etas-baseline.md#seismic-only-daily-cycle).
+* **Live ETAS series**, issued by the same timer
+  ([rules](etas-sequences.md#prospective-series)). Check that
+  `data/derived/reports/etas_live/summary.json` advances each day. Forecasts are
+  local files with no off-machine copy or public timestamp yet.
 * **Weekly evaluation**, Mondays. Read the series in
   `data/derived/reports/weekly/summary.tsv`, not one line. The
   baseline is ETAS from 2026-12-30, so start a new comparison there.

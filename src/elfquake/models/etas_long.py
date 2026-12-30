@@ -69,8 +69,13 @@ def kernel_density(x, y, weights, device, block=2048):
 
 def fit_etas_sparse(*, times, latitudes, longitudes, magnitudes, m0, fit_start, fit_end, projection,
                     device="auto", adam_steps=600, declustering_rounds=2, start=None,
-                    start_weights=None, max_pairs=4_000_000) -> EtasModel:
-    """Same model, bounds and objective as `etas.fit_etas`. `start` warm-starts the search."""
+                    start_weights=None, max_pairs=4_000_000, missing=None, excluded=()) -> EtasModel:
+    """Same model, bounds and objective as `etas.fit_etas`. `start` warm-starts the search.
+
+    `missing` is (count, magnitude excess over m0) of unrecorded events that each
+    event stands for as a trigger. `excluded` lists disjoint (start, end) times
+    left out of the likelihood, both as targets and in the integral.
+    """
     import torch
 
     keep = times < fit_end
@@ -96,9 +101,20 @@ def fit_etas_sparse(*, times, latitudes, longitudes, magnitudes, m0, fit_start, 
         return begin, end, row, source, lag, r2
 
     pairs = [pair_block(*block) for block in blocks]
-    span = fit_end - fit_start
-    elapsed_end = (fit_end - t).clamp(0, OMORI_MAX_DAYS)
-    elapsed_start = (fit_start - t).clamp(0, OMORI_MAX_DAYS)
+    gaps = [(max(a, fit_start), min(b, fit_end)) for a, b in excluded if b > fit_start and a < fit_end]
+    span = fit_end - fit_start - sum(b - a for a, b in gaps)
+    signed = [(fit_end, 1.0), (fit_start, -1.0)] + [v for a, b in gaps for v in ((b, -1.0), (a, 1.0))]
+    counted = torch.ones(len(t), dtype=torch.bool, device=run_device)
+    for a, b in gaps:
+        counted &= ~((t >= a) & (t < b))
+    if missing is not None:
+        missing_count, missing_excess = tensor(missing[0])[keep], tensor(missing[1])[keep]
+
+    def productivity(p):
+        kappa = torch.exp(p["alpha"] * m)
+        if missing is not None:
+            kappa = kappa + missing_count * torch.exp(p["alpha"] * missing_excess)
+        return p["K"] * kappa
 
     def unpack(raw):
         return {name: _from_raw(name, raw[k]) for k, name in enumerate(PARAMETER_NAMES)}
@@ -107,16 +123,16 @@ def fit_etas_sparse(*, times, latitudes, longitudes, magnitudes, m0, fit_start, 
         begin, end, row, source, lag, r2 = block
         total = _omori_partial_torch(OMORI_MAX_DAYS, p["c"], p["p"])
         d = p["D"] ** 2 * torch.exp(p["gamma"] * m[source])
-        rate = (p["K"] * torch.exp(p["alpha"] * m[source]) * (lag + p["c"]) ** (-p["p"]) / total
+        rate = (productivity(p)[source] * (lag + p["c"]) ** (-p["p"]) / total
                 * (p["q"] - 1) / (math.pi * d) * (1 + r2 / d) ** (-p["q"]))
         background = p["mu"] * u[begin:end]
         return background, background + torch.zeros_like(background).index_add(0, row, rate)
 
     def compensator(p):
         total = _omori_partial_torch(OMORI_MAX_DAYS, p["c"], p["p"])
-        mass = (_omori_partial_torch(elapsed_end, p["c"], p["p"])
-                - _omori_partial_torch(elapsed_start, p["c"], p["p"])) / total
-        return p["mu"] * span + (p["K"] * torch.exp(p["alpha"] * m) * mass).sum()
+        mass = sum(sign * _omori_partial_torch((edge - t).clamp(0, OMORI_MAX_DAYS), p["c"], p["p"])
+                   for edge, sign in signed) / total
+        return p["mu"] * span + (productivity(p) * mass).sum()
 
     def loss_and_gradient(raw, u):
         """Negative log-likelihood; accumulates its gradient into raw.grad block by block."""
@@ -124,7 +140,7 @@ def fit_etas_sparse(*, times, latitudes, longitudes, magnitudes, m0, fit_start, 
         loss.backward()
         value = loss.detach()
         for block in pairs:
-            part = -torch.log(block_intensity(unpack(raw), u, block)[1]).sum()
+            part = -torch.log(block_intensity(unpack(raw), u, block)[1])[counted[block[0]:block[1]]].sum()
             part.backward()
             value = value + part.detach()
         return value
@@ -159,7 +175,7 @@ def fit_etas_sparse(*, times, latitudes, longitudes, magnitudes, m0, fit_start, 
             for block in pairs:
                 background, intensity = block_intensity(p, u, block)
                 probability[block[0]:block[1]] = (background / intensity).cpu().numpy()
-                log_likelihood += float(torch.log(intensity).sum())
+                log_likelihood += float(torch.log(intensity)[counted[block[0]:block[1]]].sum())
             for block in burn_in_blocks:
                 background, intensity = block_intensity(p, u, pair_block(*block))
                 probability[block[0]:block[1]] = (background / intensity).cpu().numpy()
