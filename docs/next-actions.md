@@ -22,14 +22,6 @@ the time (finding 139). Two targets follow:
 * **Sensor test:** the existing 1-day `M≥1.5` counts in 19 cells. It asks whether
   VLF carries anything. It is not a useful forecast.
 
-## Before 2027-01-15
-
-1. **Decide on [pre-registration v2](pre-registration-v2.md).** The registered
-   baseline lost to ETAS alone on every split checked (finding 138). If approved:
-   write the v2 runner, dry-run it, tag and push. If not, version 1 stands.
-2. **Push the branch and a registration tag.** `prereg-era4-v1` is not on GitHub.
-   The nightly backup covers only `data/raw`, so unpushed code has one copy.
-
 ## Experiments, in order
 
 ### 1. ETAS on the long catalog
@@ -98,11 +90,12 @@ a null result on earthquakes says little about the ionosphere.
   Confirm the December 29 score appears after the December 30 run (finding 136).
   Keep the 19-cell series fixed. See the [daily cycle](etas-baseline.md#seismic-only-daily-cycle).
 * **Weekly evaluation**, Mondays. Read the series in
-  `data/derived/reports/weekly/summary.tsv`, not one line. It uses
-  `clustering_etas` until v2 is decided.
+  `data/derived/reports/weekly/summary.tsv`, not one line. The
+  baseline is ETAS from 2026-12-30, so start a new comparison there.
 * **Palette check** after each refresh: `./scripts/diagnose-vlf-palette-shift.sh`.
   A new variant splits `era_4` and voids the registered test.
-* **Registered test** on or after 2027-02-16.
+* **Registered test:** run [version 2](pre-registration-v2.md) on or after
+  2027-02-16. Do not score labels from 2027-01-15 onward before then.
 * **Japan.** The ISEE archive has refused connections since at least 2026-12-20.
   Local CDF files are excluded from the backup as re-fetchable, which is not
   true while the host is down. Include them, or accept the risk.
@@ -150,7 +143,7 @@ Other pages cite these codes.
 | C2: seed ensembles | Done (item 112) |
 | C3: small claim model | Satisfied (item 123) |
 | C4: label-free encoder | Done (items 116, 117); no new variants |
-| C5: pre-registration | v1 registered (item 123); v2 drafted (finding 138) |
+| C5: pre-registration | v2 registered, v1 withdrawn (findings 138, 140) |
 
 ## After each data refresh
 

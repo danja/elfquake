@@ -105,8 +105,8 @@ nav:
       - Count target: count-target.md
       - ETAS baseline: etas-baseline.md
       - VLF ionosphere observables: vlf-ionosphere-observables.md
-      - Pre-registration: pre-registration.md
-      - Pre-registration v2 (draft): pre-registration-v2.md
+      - Pre-registration v1 (withdrawn): pre-registration.md
+      - Pre-registration v2: pre-registration-v2.md
       - Point-process scoring: point-process.md
       - Modeling strategy: modeling-strategy.md
       - Model interface shape: model-interface-shape.md

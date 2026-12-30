@@ -1,5 +1,9 @@
 # Pre-registration: VLF on `era_4` (C5)
 
+**Withdrawn 2026-12-30, before the test window opened. Replaced by
+[version 2](pre-registration-v2.md).** The text below is kept as registered.
+Do not run its script for a verdict.
+
 Registered 2026-12-20, before any data from the test window exists. The
 registration is the commit tagged `prereg-era4-v1`. The test runs with
 `scripts/run-preregistered-test.sh`, which refuses to start before the run date

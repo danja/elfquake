@@ -1,9 +1,11 @@
-# Pre-registration v2 (draft): VLF on `era_4`
+# Pre-registration v2: VLF on `era_4`
 
-**Status: draft for review, 2026-12-30. Not registered.** Until this page is
-approved, tagged `prereg-era4-v2` and pushed, [version 1](pre-registration.md)
-stands unchanged. The deadline is **2027-01-15T00:00Z**, when the test window
-opens. After that no new design can use this window.
+**Status: registered 2026-12-30**, before any data from the test window existed.
+The registration is the commit tagged `prereg-era4-v2`. It replaces
+[version 1](pre-registration.md). Run `scripts/run-preregistered-test-v2.sh` on
+or after **2027-02-16**. The script refuses to start earlier and records any
+change since the tag. The rule is applied by
+`src/elfquake/models/prereg_verdict.py`.
 
 ## Why replace version 1
 
@@ -16,8 +18,6 @@ opens. After that no new design can use this window.
    background fix (finding 125) followed. Both are corrections, and both change
    the numbers.
 3. **Version 1 does not state its power.** A failed test needs a reading.
-
-No data from the test window existed when this draft was written.
 
 ## Design
 
@@ -67,7 +67,7 @@ the per-cell target is kept. The script is
 
 ## Version 1 after replacement
 
-Version 1 is withdrawn before its window opens. Its primary number is still
+Version 1 was withdrawn before its window opened. Its primary number is still
 computed and reported as secondary, so the change of baseline stays visible.
 No secondary result changes the verdict.
 
@@ -77,9 +77,7 @@ The nine configurations listed in version 1, two point-process variants
 (finding 124) and the weekly re-reads. The choice of `etas` was made after
 seeing scores on 2026-12-18 to 2026-12-27, all inside the training period.
 
-## To register
+## Changes after registration
 
-1. Review this page and approve or change it.
-2. Add `scripts/run-preregistered-test-v2.sh`, and dry-run it on training dates.
-3. Remove the draft status, commit, tag `prereg-era4-v2`.
-4. Push the branch and tag before 2027-01-15. An unpushed tag has no public timestamp.
+Version 1's rules apply: bug fixes only, each logged with its effect on the
+numbers. The weekly job stays blind to anchors from 2027-01-15.

@@ -2,7 +2,7 @@
 
 Scores VLF by held-out **log-likelihood per earthquake**, not by label
 transitions (`src/elfquake/models/point_process.py`). Exploratory: the
-pre-registered test is the count target ([Pre-registration](pre-registration.md)).
+pre-registered test is the count target ([Pre-registration](pre-registration-v2.md)).
 This page adds one more variant to the list examined.
 
 ## Model

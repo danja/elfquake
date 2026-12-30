@@ -31,10 +31,11 @@ print((s + 0.8 * (datetime.now(timezone.utc) - s)).strftime('%Y-%m-%dT%H:%M:%SZ'
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src "$PYTHON_BIN" -m elfquake.cli build-vlf-ionosphere-cumiana \
   --image-root data/raw/vlf/cumiana/captures --era-start "$ERA_START" \
   --reference-end "$REFERENCE_END" --out-prefix "data/derived/vlf_ionosphere/cumiana_$ERA"
-# Blind to the pre-registered test window (docs/pre-registration.md): labelled
+# Blind to the pre-registered test window (docs/pre-registration-v2.md): labelled
 # anchors from 2027-01-15 on are never scored here. The ionosphere templates
 # above use no labels.
-ERA_START="$ERA_START" DATA_END="${DATA_END:-2027-01-15T00:00:00Z}" IONOSPHERE="data/derived/vlf_ionosphere/cumiana_$ERA.daily.csv" \
+# Baseline of pre-registration v2 (finding 138).
+BASELINE=etas ERA_START="$ERA_START" DATA_END="${DATA_END:-2027-01-15T00:00:00Z}" IONOSPHERE="data/derived/vlf_ionosphere/cumiana_$ERA.daily.csv" \
   ./scripts/evaluate-italy-count-target.sh
 
 # A4 (log item 124), exploratory: event-level log-likelihood gain, blind to the
@@ -70,9 +71,9 @@ tile = load(models / "vlf_tile_mae" / "cumiana_era_4_isee_mos_rope.report.json")
 skill = tile["skill_vs_best_cheap_by_source"].get("cumiana", {})
 probe = tile.get("diurnal_probe_by_source", {}).get("cumiana", {})
 
-raw = load(count_dir / "count_target.clustering_etas.embeddings.json")
-res = load(count_dir / "count_target.clustering_etas.embeddings_residual.json")
-iono_path = count_dir / "count_target.clustering_etas.ionosphere.json"
+raw = load(count_dir / "count_target.etas.embeddings.json")
+res = load(count_dir / "count_target.etas.embeddings_residual.json")
+iono_path = count_dir / "count_target.etas.ionosphere.json"
 iono = load(iono_path) if iono_path.exists() else None
 pp_path = models / "point_process" / "embeddings_residual.json"
 pp = load(pp_path) if pp_path.exists() else None
@@ -94,7 +95,8 @@ row = {
     "probe_cumiana_freq_row": probe.get("freq_row_embedding_r2", {}).get("mean", ""),
     "probe_cumiana_spectrum": probe.get("tile_spectrum_r2", {}).get("mean", ""),
     "dev_cell_mean": raw["deviance"]["cell_mean"],
-    "dev_baseline": raw["deviance"]["clustering_etas"],
+    "dev_etas_raw": raw["deviance"]["etas_raw"],
+    "dev_etas": raw["deviance"]["etas"],
     "vlf_incr_raw": raw["vlf_increment"],
     "vlf_incr_residual": res["vlf_increment"],
     "p_any_residual": p(res, "vlf_null_any_offset"),

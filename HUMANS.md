@@ -17,20 +17,10 @@ the only way to do path-specific B2. Ask:
 * Does anyone at Cumiana log transmitter amplitude above 15 kHz (ICV 20.27 kHz,
   GQD 19.6 kHz, NSY 45.9 kHz)?
 
-## 2. Decide on pre-registration v2, then push, before 2027-01-15
+## 2. Merge the plan branch
 
-Read [docs/pre-registration-v2.md](docs/pre-registration-v2.md). The registered
-baseline is weaker than ETAS alone, and v2 replaces it. Say yes, no or what to
-change. Claude then writes the v2 runner, dry-runs it and creates the tag.
-
-The registration tag has a public timestamp only once it is on GitHub.
-`prereg-era4-v1` was not there on 2026-12-30. The current work is on the branch
-`seismic-cycle-and-plan`.
-
-```sh
-git push -u origin seismic-cycle-and-plan
-git push origin prereg-era4-v1
-```
+The registration tags and the branch `seismic-cycle-and-plan` are on GitHub.
+Merge the branch into `main` when you are happy with it.
 
 ## 3. Decide on an off-site backup
 
@@ -52,12 +42,12 @@ Say if a line shows `palette CHANGED`: that starts a new era.
 ## 5. Run the pre-registered test on or after 2027-02-16
 
 ```sh
-./scripts/run-preregistered-test.sh
+./scripts/run-preregistered-test-v2.sh
 ```
 
 Or ask Claude to run it. The verdict is in
-`data/derived/reports/preregistered/result.json`. Don't change anything in that
-script or in `docs/pre-registration.md` before then.
+`data/derived/reports/preregistered_v2/result.json`. Don't change anything in that
+script or in `docs/pre-registration-v2.md` before then.
 
 ## 6. Ask INFREP for data
 

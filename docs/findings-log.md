@@ -607,6 +607,12 @@ onward are the detailed findings record.
 
     **Decision.** Add an M4+ 7-day forecast target and reorder the queue around the long catalog ([Next Actions](next-actions.md)).
 
+140. **Pre-registration v2 registered, version 1 withdrawn, 2026-12-30.** [Version 2](pre-registration-v2.md) keeps the dates, target, feature, seeds and nulls. The baseline is now ETAS, and a pass also requires beating the cell mean, `clustering`, ETAS alone and `clustering_etas`. Registered 16 days before the test window opens, tag `prereg-era4-v2`.
+
+    `scripts/run-preregistered-test-v2.sh` holds every setting. It refuses to run before 2027-02-16, and a dry run refuses dates past 2027-01-15. The decision rule is in `prereg_verdict.py`, with a test for each condition. A reduced dry run (2 seeds, 2 epochs, 5 shifts) on training dates completed and returned VOID on too few day-aligned shifts, as it should. Its other numbers are not results.
+
+    The weekly job now uses the ETAS baseline. Its summary columns changed, so the next run starts a new `summary.tsv` and keeps the old one beside it.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside
