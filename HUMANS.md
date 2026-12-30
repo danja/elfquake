@@ -17,10 +17,9 @@ the only way to do path-specific B2. Ask:
 * Does anyone at Cumiana log transmitter amplitude above 15 kHz (ICV 20.27 kHz,
   GQD 19.6 kHz, NSY 45.9 kHz)?
 
-## 2. Merge the plan branch
+## 2. Done: plan branch merged
 
-The registration tags and the branch `seismic-cycle-and-plan` are on GitHub.
-Merge the branch into `main` when you are happy with it.
+`seismic-cycle-and-plan` was merged into `main` on 2026-12-30. Nothing to do.
 
 ## 3. Decide on an off-site backup
 
