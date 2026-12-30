@@ -105,7 +105,7 @@ def evaluate_point_process(
 
     def prepare(raw):
         """Anchor features -> standardized bin features, every fit on training
-        rows redone for each null shift (log item 125)."""
+        rows redone for each null shift (log item 138)."""
         features = transform(raw)
         if residualize and features.size:
             features, _ = ct._residualize_vlf(features, rows, anchors, anchor_index,

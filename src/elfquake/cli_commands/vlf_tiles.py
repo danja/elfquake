@@ -75,7 +75,7 @@ def register_vlf_tile_commands(subparsers: _SubParsersAction) -> None:
     count.add_argument("--holdout-start", default="", help="UTC; fixed split instead of --train-fraction")
     count.add_argument("--holdout-end", default="", help="UTC; anchors at or after it are dropped")
     count.add_argument("--target-scope", default="cell", choices=["cell", "regional"],
-                       help="score each cell, or the total over all cells (log item 125)")
+                       help="score each cell, or the total over all cells (log item 138)")
     count.add_argument("--residualize", action="store_true",
                        help="B1: replace VLF features with residuals after fitting hour and space weather")
     count.add_argument("--residual-drivers", default="all", choices=["hour", "all"],

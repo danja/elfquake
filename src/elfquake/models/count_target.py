@@ -91,8 +91,8 @@ def evaluate_count_target(
 
     `target_scope="regional"` scores the total count over all cells instead of
     each cell. One VLF series with one coefficient can only speak to regional
-    activity: a planted feature carrying the next day's regional count is
-    invisible per cell and is found regionally (log item 125).
+    activity. In simulation both scopes find a planted regional signal equally
+    often when ETAS is the offset (log item 138).
 
     By default the last `1 - train_fraction` of anchors are held out. With
     `holdout_start_utc` (and optionally `holdout_end_utc`), anchors in
@@ -156,7 +156,7 @@ def evaluate_count_target(
     # Every step fitted on training rows (PCA, driver removal) is refitted
     # inside each null shift. Fitting it once on the real alignment makes the
     # real series special, and the nulls then reject pure noise 16-18% of the
-    # time at p <= 0.05 (log item 125).
+    # time at p <= 0.05 (log item 138).
     def prepare(raw):
         features = transform(raw)
         if residualize and features.size:

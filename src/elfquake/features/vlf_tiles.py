@@ -45,7 +45,7 @@ FREQ_LOW_KHZ = 1.0
 FREQ_HIGH_KHZ = 14.0
 PANEL_COLUMNS = 699
 # Measured: the 2-hour tick lines are 180 px apart, so 40.0 s per column and
-# the panel spans 7.77 h, not the 8 h assumed before (log item 125).
+# the panel spans 7.77 h, not the 8 h assumed before (log item 138).
 COLUMN_SECONDS = 40.0
 PANEL_HOURS = PANEL_COLUMNS * COLUMN_SECONDS / 3600.0
 MIN_VALID_FRACTION = 0.5

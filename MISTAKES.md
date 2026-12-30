@@ -2,6 +2,26 @@
 
 Log of what went wrong, why, and what prevents a repeat. Newest first.
 
+## 2026-12-30: Registered a baseline without checking it against its parts
+
+`clustering_etas` was registered as the bar for VLF. ETAS alone beats it on every
+split checked (finding 138). The cell mean, `clustering` and ETAS scores were
+already in each report but nobody compared them before registering. Before fixing
+a baseline, score it against each of its components on several splits.
+
+## 2026-12-30: Code cited a finding that was never written
+
+Commit `306da16` changed the scoring after registration and cited "log item 125".
+The entry was never added and the number was reused, so the reasons for a
+post-registration change were lost for nine days. One cited claim did not hold
+when tested. Write the log entry in the same commit as the code that cites it.
+
+## 2026-12-30: Decimal magnitudes truncated by the shell locale
+
+An `awk` count of `M≥3.5` events returned the `M≥3` count, because the system
+locale uses a decimal comma. The ratio between thresholds looked wrong and the
+count was redone. Set `LC_ALL=C` for numeric shell work, or use Python.
+
 ## 2026-12-30 — Attributed an equal-epoch gain to the extra station
 
 Finding 116b called higher Cumiana reconstruction skill evidence of transfer.

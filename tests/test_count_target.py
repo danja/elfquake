@@ -88,7 +88,7 @@ class CountTargetTests(unittest.TestCase):
         self.assertEqual(report["train_anchors"], int(12 * 48 * 0.8) - 47)
 
     def test_null_shifts_refit_the_residualization(self) -> None:
-        """Log item 125: residualizing once, on the real alignment only, made the
+        """Log item 138: residualizing once, on the real alignment only, made the
         nulls reject pure noise 16-18% of the time. Every shift must refit it."""
         from unittest import mock
 

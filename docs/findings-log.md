@@ -575,6 +575,38 @@ onward are the detailed findings record.
 
 137. **Fresh Cumiana replay, December 30.** All ten runs reproduced the original masked MSE to six decimals. After excluding one overlap, 44 new tiles covered December 29 10:02:20 to December 30 08:15 UTC. At 1,440 updates, reconstruction skill against the best simple baseline was 0.5345 [0.5084, 0.5605] for Cumiana alone and 0.4833 [0.4505, 0.5161] with [Moshiri](vlf-japan-isee.md#training-credit) (Shiokawa and Otsuka, 2022, ERG Science Center, ISEE, Nagoya University). The paired difference was −0.0512 [−0.0640, −0.0384]. Training-period validation chose ridge penalty 1,000 for every frequency-row probe and 10 for the raw spectrum. Joint UTC-hour R² improved from −0.0630 [−0.1115, −0.0146] to 0.1817 [0.1084, 0.2549]. Cumiana alone reached −0.1132 [−0.1826, −0.0438]. The joint gain over the tuned spectrum (0.1669) was inconclusive at +0.0148 [−0.0585, +0.0880]. These 95% intervals cover seed variation on less than one day. No earthquake labels were used. See the [replay procedure](vlf-tile-pretraining.md#later-cumiana-captures) and local `data/derived/models/vlf_tile_mae/followup_20261230/followup.json`.
 
+138. **The registered VLF baseline loses to ETAS alone, and post-registration changes were never logged, 2026-12-30.**
+
+    **(a) Baseline.** With the corrected ETAS (finding 125), mean Poisson deviance per held-out cell-anchor on three consecutive splits, all inside the registered training period:
+
+    | Held out (UTC) | Events | Cell mean | `clustering` | ETAS alone | ETAS + hour | `clustering_etas` (registered) |
+    | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+    | Dec 18 to 21 | 30 | 0.967 | 0.773 | **0.713** | 0.743 | 0.786 |
+    | Dec 21 to 24 | 20 | 0.980 | 0.977 | **0.714** | 0.767 | 1.024 |
+    | Dec 24 to 27 | 21 | 1.350 | 1.547 | **0.813** | 0.848 | 1.614 |
+
+    Lower is better. Few events, but the order of ETAS alone and the registered baseline is the same each time. VLF could pass by repairing an overfitted baseline. On the weekly split of December 28 (22 events), recomputed with the fix, the residualized embeddings scored `-0.056` over `clustering_etas`.
+
+    **(b) Unlogged changes.** Commit `306da16` (2026-12-21) changed the scoring after registration and cited "log item 125", an entry never written. That number was later used for other work. The changes: each null shift now refits the PCA and residualization, because fitting once was reported to reject pure noise 16-18% of the time; p-values count the real alignment as one draw; a regional target scope was added; and the Cumiana panel span was corrected from 8 h to 7.77 h. The citations now point here. The 16-18% figure was not re-measured.
+
+    **(c) Power and false positives.** `scripts/simulate-preregistration-power.py`, 200 repeats, real autumn counts, synthetic features, day-aligned null. With no signal, the per-cell design passes 6% of the time against either baseline. With a planted correlation of 0.4, 0.7 and 1.0 it passes 25%, 69% and 100% over ETAS. Regional scoring gives the same rates over ETAS. The code comment that a regional signal is invisible per cell is therefore not supported and was removed. The simulation omits residualization, the any-offset null and the seed rule.
+
+    **Decision.** [Pre-registration v2](pre-registration-v2.md) is drafted with ETAS as the baseline. Version 1 stands until v2 is approved, tagged and pushed.
+
+139. **Base rates for a useful forecast, and a possible VLF path source, 2026-12-30.** INGV FDSN pull, `M≥3`, latitude 35 to 48, longitude 6 to 19, 1985-01-04 to 2026-12-29: 13,219 events, including 875 M4+, 79 M5+ and 22 M5.5+. The box includes areas outside Italy.
+
+    **(a) Warning.** "Not an aftershock" here means no equal or larger event within 50 km in the previous 90 days. Of 52 such M5+ events, 27% had an M3+ within 30 km in the previous 7 days, 35% within 30 days, and 17% had an M4+ within 7 days. Smaller foreshocks are not counted.
+
+    **(b) False alarms.** Of 551 isolated events from M4 to below M5, 6 (1.1%) were followed by an M5+ within 30 km and 7 days. For M3 to below M4, 6 of 5,653 (0.11%). Deterministic alarms from recent seismicity would be nearly always wrong.
+
+    **(c) VLF paths.** [INFREP](https://infrep.iwf.oeaw.ac.at/?p=5) lists 8 receivers, one at L'Aquila, and 10 transmitters including ICV at 20.27 kHz, at 60-second resolution. Access is on request. The pages do not state terms, station dates or which receivers record ICV. Status: candidate, no sample pulled.
+
+    **(d) Waveforms.** INGV `dataselect` returned one hour of `IV.NRCA..HHZ` for 2026-12-28 (450,048 bytes) and HTTP 204 for 2016-10-30. Archive depth is unverified.
+
+    **(e) Long catalog.** Pulled `M≥2` for 1985-01-01 to 2026-12-30 in 168 quarterly files under `data/raw/ingv/long_catalog`: 108,813 distinct events, no file at the 10,000-row limit. In the years sampled, duration magnitudes (Md) dominate to 2001 and local magnitudes (ML) from 2005. The most common magnitude is 2.3 to 2.4 before 2005 and at the 2.0 cutoff after, so early completeness is probably near 2.5 or worse. A fit across the change needs a magnitude check first.
+
+    **Decision.** Add an M4+ 7-day forecast target and reorder the queue around the long catalog ([Next Actions](next-actions.md)).
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside
