@@ -132,9 +132,9 @@ Other pages cite these codes.
 | A4: point-process score | Done, exploratory (item 124) |
 | A5: archived VLF | Closed at Cumiana (item 111); INFREP is the new route |
 | B1: regress out known drivers | Done (item 120) |
-| B2: published VLF observables | Proxies only (item 122); needs experiment 4 |
+| B2: published VLF observables | Proxies only (item 122); needs experiment 3 |
 | B3: raw samples | Blocked, no host (item 111) |
-| B4: second receiver | Possible through experiment 4 |
+| B4: second receiver | Possible through experiment 3 |
 | C1: ETAS | Done (items 119, 125); long catalog done (finding 141) |
 | C2: seed ensembles | Done (item 112) |
 | C3: small claim model | Satisfied (item 123) |
