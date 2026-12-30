@@ -63,7 +63,8 @@ warned about, over 90% fall outside the top 1%.
 ### Where it fails
 
 * **The big sequences.** For 7-day M4+ the gain was -0.60 in 2009 (L'Aquila) and
-  -0.07 in 2016 (central Italy). Without 2009, 2012, 2016 and 2017 it is 0.64
+  -0.07 in 2016 (central Italy). It was also -0.08 in 2023, on 14 events, and
+  positive in the other 15 years. Without 2009, 2012, 2016 and 2017 it is 0.64
   [0.48, 0.78]. ETAS is weakest when a forecast matters most. Possible causes:
   small events missing from the catalog just after a large shock, and one set of
   parameters for all sequences. Neither is tested yet.

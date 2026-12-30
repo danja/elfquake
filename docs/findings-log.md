@@ -619,7 +619,7 @@ onward are the detailed findings record.
 
     **(b) The undercount is explained.** First-generation forecasts expected 51% to 70% of events. Correcting for triggering inside the window gives 88% to 100%.
 
-    **(c) Limits.** Flagging the top 5% of cell-weeks catches 55% of M4+ events but 28% of the 182 isolated ones (17% from long-term rates). At 1% it catches 9% of isolated events. In the L'Aquila and central Italy years ETAS lost to the recent-activity baseline on 7-day M4+.
+    **(c) Limits.** Flagging the top 5% of cell-weeks catches 55% of M4+ events but 28% of the 182 isolated ones (17% from long-term rates). At 1% it catches 9% of isolated events. On 7-day M4+ ETAS lost to the recent-activity baseline in 2009 (L'Aquila), 2016 (central Italy) and 2023.
 
     **(d) No clear value from a longer parameter fit.** Against a 180-day fit sharing the same background map, the gain is 0.01 to 0.06 and every interval includes zero.
 

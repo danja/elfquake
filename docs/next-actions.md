@@ -27,8 +27,9 @@ the time (finding 139). Two targets follow:
 ### 1. ETAS inside large sequences
 
 The long-catalog fit is done ([result](etas-long-catalog.md), finding 141). ETAS
-with the cascade correction beats every simple baseline, except in the L'Aquila
-and central Italy years, when a forecast matters most.
+with the cascade correction beats every simple baseline overall. On 7-day M4+ it
+lost in 2009, 2016 and 2023. The first two are the L'Aquila and central Italy
+sequences, when a forecast matters most.
 
 1. **Model missing small events.** After a large shock the network misses small
    events for hours. Estimate completeness as a function of time since the shock
