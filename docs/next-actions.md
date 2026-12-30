@@ -24,22 +24,17 @@ the time (finding 139). Two targets follow:
 
 ## Experiments, in order
 
-### 1. A forecast 3 hours after any M5+
+### 1. Let the live ETAS series run
 
-The corrected model runs daily as a prospective series ([result](etas-sequences.md),
-finding 142). Simulated cascades did not improve it ([result](etas-simulation.md),
-finding 143). The next step is to issue when a forecast is most wanted:
+The daily series ([result](etas-sequences.md), finding 142) and the
+[after-shock series](etas-after-shock.md) are both running with frozen settings.
+Nothing to build. Do not refit the model or change the scoring during a comparison.
 
-1. **Trigger.** Check the INGV feed often, and issue 1-day and 7-day forecasts 3
-   hours after any M5+ in the region. Keep them as a separate series.
-2. **Range.** Publish the learned 95% range with each forecast. Leave out the 7-day
-   M4+ range until it is fixed.
-3. **Score.** Add a negative binomial score beside Poisson to the live series,
-   with shapes frozen on retrospective years. Do this before many days are scored.
+*Reading:* use the negative binomial score, not Poisson (finding 143). The
+retrospective years are all seen now. Use them to reject ideas, and the live series
+to support them. About two M5+ a year are expected, in clusters.
 
-*Reading:* the retrospective years are all seen now. Use them to reject ideas, and
-the live series to support them. Do not refit the frozen model during a comparison.
-About two M5+ a year are expected, in clusters, so this series will grow slowly.
+*Open:* the 7-day M4+ range after a shock is not usable yet.
 
 ### 2. A neural correction to ETAS
 
@@ -93,6 +88,8 @@ a null result on earthquakes says little about the ionosphere.
   ([rules](etas-sequences.md#prospective-series)). Check that
   `data/derived/reports/etas_live/summary.json` advances each day. Forecasts are
   local files with no off-machine copy or public timestamp yet.
+* **After-shock check**, every 30 minutes ([rules](etas-after-shock.md)). Quiet runs
+  leave no files. Check it with `systemctl --user list-timers`.
 * **Weekly evaluation**, Mondays. Read the series in
   `data/derived/reports/weekly/summary.tsv`, not one line. The
   baseline is ETAS from 2026-12-30, so start a new comparison there.

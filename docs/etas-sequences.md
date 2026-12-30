@@ -71,8 +71,8 @@ earlier sequences did better.
 [seismic cycle](etas-baseline.md#seismic-only-daily-cycle). It is separate from
 the 19-cell series, which is unchanged. Each run:
 
-1. pulls `M≥2` for the last 385 days in two parts, and refuses capped, stale or
-   gapped pulls;
+1. pulls `M≥2` for the last 385 days in parts of at most 60 days, and refuses
+   capped, stale or gapped pulls;
 2. scores windows that closed at least 12 hours before the end of the pull;
 3. issues forecasts for the next UTC day and the seven days from the same
    midnight, for `recent_smoothed`, `base` (plain ETAS) and `both`.
@@ -80,6 +80,13 @@ the 19-cell series, which is unchanged. Each run:
 Files are under `data/derived/reports/etas_live/`: `forecasts/`, `scores/` and
 `summary.json`. Forecasts and scores are written once. The summary uses every
 1-day window and only the 7-day windows that start on a Monday.
+
+Each window has two scores: Poisson, and a negative binomial that allows for
+clustering (`wide_gain_per_event_vs_recent`). **Read the second first.** Its shapes
+were frozen before any window was scored: 0.03 for `recent_smoothed` at 1 day and
+0.1 for everything else.
+
+[Forecasts after an M5+](etas-after-shock.md) are a further, separate series.
 
 **Frozen model.** `data/derived/models/etas_live/2026-12-30.json`, fitted on
 events to 2026-12-30, SHA-256 `ad13393594dc3787f559ec8be67380a24771c61e8482450e9c648be177b26cd5`.

@@ -39,6 +39,7 @@ Use this as the master directory map for the `docs/` folder. Prefer updating an 
 *   **[ETAS on the Long Catalog](etas-long-catalog.md)**: Sparse fit from 2005, rolling yearly tests, M4+ forecast skill and its limits.
 *   **[ETAS in Large Sequences](etas-sequences.md)**: Corrections for missing events and sequence productivity, and the live forecast series.
 *   **[Simulated Aftershock Cascades](etas-simulation.md)**: Why simulation was not adopted, and count ranges after an M5+.
+*   **[Forecasts After an M5+](etas-after-shock.md)**: The live series issued 3 hours after a large shock.
 *   **[Pre-registration v1](pre-registration.md)**: Withdrawn. The first design, test window (2027-01-15 to 02-14) and decision rule for the `era_4` VLF test.
 *   **[Pre-registration v2](pre-registration-v2.md)**: The registered `era_4` VLF test, with ETAS as the baseline and a stated power.
 *   **[Point-Process Scoring](point-process.md)**: A4: VLF as a modulation of the ETAS background, scored by held-out log-likelihood per event.

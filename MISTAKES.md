@@ -2,6 +2,20 @@
 
 Log of what went wrong, why, and what prevents a repeat. Newest first.
 
+## 2026-12-30: Live pull sized for quiet years
+
+**What happened.** The first `etas-live-cycle.sh` asked for the oldest 355 days of
+M≥2 events in one request with a 10,000-row limit. After the 2016 sequence that
+window held 14,403 rows. The capped-pull check would have refused it, so the live
+series would have stopped in the year after a large sequence. Found before any
+scheduled run.
+
+**Root cause.** The pull was tested only on the current, quiet year.
+
+**Prevention.** `etas-live-pull.sh` uses parts of at most 60 days. The busiest 60
+days on record held 7,656 rows. Size any live request against the busiest period in
+the long catalog, not against today.
+
 ## 2026-12-30: Registered a baseline without checking it against its parts
 
 `clustering_etas` was registered as the bar for VLF. ETAS alone beats it on every

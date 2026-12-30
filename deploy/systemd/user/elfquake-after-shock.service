@@ -1,0 +1,9 @@
+[Unit]
+Description=ELFQuake forecast 3 hours after an M5+ in Italy
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/github/elfquake
+ExecStart=%h/github/elfquake/scripts/etas-after-shock.sh
+TimeoutStartSec=20min
+Nice=10

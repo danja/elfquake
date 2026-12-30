@@ -30,6 +30,7 @@ from elfquake.models.etas_sequences import (
     CATALOG_MIN, WEEK, blackouts, components, expected, fit_detection, missing_events, neighbours,
     shock_threshold,
 )
+from elfquake.models.etas_simulation import log_score
 from elfquake.models.seismic_coverage import grids, italy_polygons
 from elfquake.models.seismic_cycle import write_json
 
@@ -38,6 +39,10 @@ SHRINKAGE = 1.0             # chosen in every year of the retrospective test aft
 HISTORY_DAYS = 380.0        # the Omori kernel ends at 365 days
 REPORTING_DELAY = timedelta(hours=12)
 MODELS = ("recent_smoothed", "base", "both")
+# Negative binomial shape per cell, days ahead -> model, fitted on 2009 to 2026 before
+# any live window was scored (scripts/freeze-live-scoring.py). Do not change them.
+WIDE_SHAPE = {1: {"recent_smoothed": 0.03, "base": 0.1, "both": 0.1},
+              7: {"recent_smoothed": 0.1, "base": 0.1, "both": 0.1}}
 
 
 def geometry():
@@ -146,13 +151,16 @@ def score(report, catalog, setup=None):
     start = float(days_since(START, [report["start_utc"]])[0])
     cells = grid.index(*projection.xy(lat, lon))
     window = (cells >= 0) & (t >= start) & (t < start + report["horizon_days"])
-    result = {}
+    shape, result = WIDE_SHAPE[report["horizon_days"]], {}
     for target, minimum, scale in (("M2.5+", M0, 1.0), ("M4+", TARGET_LARGE, report["large_fraction"])):
         observed = np.bincount(cells[window & (mag >= minimum - 1e-9)], minlength=len(report["cells"]))
-        result[target] = {"observed": observed.tolist(), "events": int(observed.sum()), "models": {
-            m: {"expected": float(np.sum(report["expected"][m]) * scale), "log_likelihood": float(
-                log_likelihood(observed[None], np.asarray(report["expected"][m])[None] * scale)[0])}
-            for m in MODELS}}
+        values = {}
+        for m in MODELS:
+            mean = np.asarray(report["expected"][m])[None] * scale
+            values[m] = {"expected": float(mean.sum()),
+                         "log_likelihood": float(log_likelihood(observed[None], mean)[0]),
+                         "wide_log_score": float(log_score(observed[None], mean, mean / shape[m])[0])}
+        result[target] = {"observed": observed.tolist(), "events": int(observed.sum()), "models": values}
     return result
 
 
@@ -164,57 +172,79 @@ def summarize(scores):
                 and (horizon == 1 or parse_utc(s["start_utc"]).weekday() == 0)]
         for target in ("M2.5+", "M4+"):
             events = sum(s["score"][target]["events"] for s in used)
-            total = {m: sum(s["score"][target]["models"][m]["log_likelihood"] for s in used) for m in MODELS}
+            gains = {}
+            for label, key in (("gain_per_event_vs_recent", "log_likelihood"),
+                               ("wide_gain_per_event_vs_recent", "wide_log_score")):
+                total = {m: sum(s["score"][target]["models"][m][key] for s in used) for m in MODELS}
+                gains[label] = {m: round((total[m] - total["recent_smoothed"]) / events, 4)
+                                for m in MODELS} if events else None
             summary[f"{horizon}d_{target}"] = {
                 "windows": len(used), "events": events,
                 "expected": {m: round(sum(s["score"][target]["models"][m]["expected"] for s in used), 3) for m in MODELS},
-                "gain_per_event_vs_recent": {m: round((total[m] - total["recent_smoothed"]) / events, 4)
-                                             for m in MODELS} if events else None}
+                **gains}
     return summary
 
 
-def cycle(model_path, pulls, root, now=None):
-    clock = (lambda: now) if now else (lambda: datetime.now(timezone.utc))
-    now = clock()
-    model = json.loads(model_path.read_text())
-    digest = hashlib.sha256(model_path.read_bytes()).hexdigest()
+def checked_pull(pulls, now):
     catalog, sources = read_pull(pulls)
     coverage = parse_utc(sources[-1]["end_utc"])
     if not now - timedelta(hours=2) <= coverage <= now:
         raise ValueError("the pull is stale or ends in the future")
     if now - parse_utc(sources[0]["start_utc"]) < timedelta(days=HISTORY_DAYS):
         raise ValueError(f"the pull must reach back {HISTORY_DAYS:g} days")
-    setup = geometry()
+    return catalog, sources, coverage
+
+
+def score_closed(root, catalog, sources, coverage, setup):
+    """Score every closed, unscored window once. Returns (all scores, pending names)."""
     scores, pending = [], []
     for path in sorted((root / "forecasts").glob("*.json")):
         report, target = json.loads(path.read_text()), root / "scores" / path.name
         if target.exists():
             scores.append(json.loads(target.read_text()))
         elif parse_utc(report["end_utc"]) + REPORTING_DELAY <= coverage:
-            result = {"start_utc": report["start_utc"], "horizon_days": report["horizon_days"], "scored_with": sources,
+            result = {"name": path.stem, "start_utc": report["start_utc"], "horizon_days": report["horizon_days"], "scored_with": sources,
                       "forecast_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
                       "score": score(report, catalog, setup)}
             write_json(target, result)
             scores.append(result)
         else:
             pending.append(path.stem)
+    return scores, pending
+
+
+def issue(path, model_path, model, catalog, sources, start, horizon, clock, setup, **extra):
+    """Write one forecast, which must be complete before its window opens."""
+    history_end = sources[-1]["end_utc"]
+    cutoff, begin = days_since(START, [history_end, format_utc(start)])
+    values = forecast(model, catalog, float(cutoff), float(begin), horizon, setup)
+    issued = clock()
+    if issued >= start:
+        raise ValueError("too late: the forecast window has already opened")
+    report = {
+        "schema": "elfquake.etas_live_forecast.v1", "issued_utc": format_utc(issued),
+        "start_utc": format_utc(start), "end_utc": format_utc(start + timedelta(days=horizon)),
+        "horizon_days": horizon, "history_end_utc": history_end, "sources": sources,
+        "model": str(model_path), "model_sha256": hashlib.sha256(model_path.read_bytes()).hexdigest(),
+        "cells": model["cells"], "large_fraction": model["large_fraction"],
+        "expected": {m: [round(float(v), 9) for v in values[m]] for m in MODELS}}
+    write_json(path, {**report, **{k: v(report) if callable(v) else v for k, v in extra.items()}})
+    return report
+
+
+def cycle(model_path, pulls, root, now=None):
+    clock = (lambda: now) if now else (lambda: datetime.now(timezone.utc))
+    now = clock()
+    model = json.loads(model_path.read_text())
+    catalog, sources, coverage = checked_pull(pulls, now)
+    setup = geometry()
+    scores, pending = score_closed(root, catalog, sources, coverage, setup)
     start = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
-    cutoff, begin = days_since(START, [format_utc(coverage), format_utc(start)])
     for horizon in HORIZONS:
         path = root / "forecasts" / f"{start:%Y-%m-%d}_{horizon}d.json"
         if path.exists():
             continue
-        values = forecast(model, catalog, float(cutoff), float(begin), horizon, setup)
-        issued = clock()
-        if issued >= start:
-            raise ValueError("too late: the forecast window has already opened")
-        write_json(path, {
-            "schema": "elfquake.etas_live_forecast.v1", "issued_utc": format_utc(issued),
-            "start_utc": format_utc(start), "end_utc": format_utc(start + timedelta(days=horizon)),
-            "horizon_days": horizon, "history_end_utc": format_utc(coverage), "sources": sources,
-            "model": str(model_path), "model_sha256": digest, "cells": model["cells"],
-            "large_fraction": model["large_fraction"],
-            "expected": {m: [round(float(v), 9) for v in values[m]] for m in MODELS}})
+        issue(path, model_path, model, catalog, sources, start, horizon, clock, setup)
         pending.append(path.stem)
     summary = {"coverage_end_utc": format_utc(coverage), "pending": pending, "scores": summarize(scores)}
     write_json(root / "summary.json", summary, replace=True)

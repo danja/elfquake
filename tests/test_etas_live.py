@@ -92,7 +92,7 @@ class LiveTests(unittest.TestCase):
                 live.read_pull([good, gapped])
 
     def test_summary_uses_non_overlapping_weeks(self):
-        body = {t: {"events": 1, "models": {m: {"expected": 1.0, "log_likelihood": 0.0} for m in live.MODELS}}
+        body = {t: {"events": 1, "models": {m: {"expected": 1.0, "log_likelihood": 0.0, "wide_log_score": 0.0} for m in live.MODELS}}
                 for t in ("M2.5+", "M4+")}
         scores = [{"start_utc": f"2027-01-{day:02d}T00:00:00Z", "horizon_days": 7, "score": body}
                   for day in range(4, 18)]
