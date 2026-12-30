@@ -36,20 +36,12 @@ to support them. About two M5+ a year are expected, in clusters.
 
 *Open:* the 7-day M4+ range after a shock is not usable yet.
 
-### 2. A neural correction to ETAS
-
-Model only what ETAS misses, with ETAS intensity as the offset. In the
-[EarthquakeNPP benchmark](https://arxiv.org/abs/2410.08226v3) none of five neural
-point processes beat ETAS, so a replacement model is a poor bet.
-
-*Bar to beat:* the corrected model of finding 142. *Reading:* information gain per event on later years,
-over several seeds. Zero is the expected result.
-
-### 3. Denser catalogs from waveforms
+### 2. Denser catalogs from waveforms
 
 Run a pretrained picker on INGV continuous data, build a catalog of smaller
 events, and test whether it improves M3.5+ forecasts. This is the best use of the
-GPU. [INSTANCE](https://doi.org/10.13127/instance) has labelled Italian waveforms.
+GPU. A network on the present catalog found nothing beyond ETAS
+([result](etas-neural.md), finding 144), so new data is needed. [INSTANCE](https://doi.org/10.13127/instance) has labelled Italian waveforms.
 
 1. **Check archive depth first.** One hour of `IV.NRCA..HHZ` from 2026-12-28
    returned 450 kB. The same request for 2016-10-30 returned no data.
@@ -58,7 +50,10 @@ GPU. [INSTANCE](https://doi.org/10.13127/instance) has labelled Italian waveform
 
 *Constraint:* storage, about 4 GB per channel per year at that rate.
 
-### 4. VLF on real transmitter paths
+*Reading:* gain over the corrected ETAS model with the two-number shape of finding
+144, against a control without the new events and a placebo from the wrong dates.
+
+### 3. VLF on real transmitter paths
 
 [INFREP](https://infrep.iwf.oeaw.ac.at/?p=5) lists a receiver at L'Aquila and
 transmitter ICV (20.27 kHz, Sardinia), at 60-second resolution. This could
@@ -69,7 +64,7 @@ receivers log ICV are not stated. The request is in `HUMANS.md`.
 *Reading:* follow the [source checklist](source-inventory.md#3-source-checklist-criteria)
 before use. Register the analysis before comparing it with earthquakes.
 
-### 5. A positive control for VLF
+### 4. A positive control for VLF
 
 Test whether the Cumiana features detect solar flares listed in the GOES X-ray
 record. Daytime flares change VLF propagation. If the pipeline cannot see them,

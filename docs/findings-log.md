@@ -651,6 +651,16 @@ onward are the detailed findings record.
 
     **Decision.** Do not run simulations in production. Score clustered counts with a negative binomial beside Poisson.
 
+144. **A neural correction finds nothing in the catalog that ETAS misses, 2026-12-30.** [A Neural Correction to ETAS](etas-neural.md). 1-day M2.5+ counts, rolling test years 2013 to 2026, five seeds. Retrospective, on seen years.
+
+    **(a) No new information.** With 27 extra catalog inputs the network gains 0.013 [-0.009, 0.044] nats per event over the same network without them. Inputs from the wrong dates gain 0.011.
+
+    **(b) The spread was wrong, not the mean.** Recalibration gains 0.094 [0.067, 0.113], in all 14 years. A formula with two numbers, `log(shape) = a + b log(mean)`, gives all of it. This formula was added after the networks were scored.
+
+    **(c) M4+ does not improve** in any variant (242 events).
+
+    **Decision.** Do not try more networks on summaries of this catalog. Score any new source against a control without it and a placebo from the wrong dates.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside
