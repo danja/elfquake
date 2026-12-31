@@ -30,6 +30,7 @@ data/raw/dense_catalogs/
 data/raw/ingv/strong_motion/
 data/raw/geonames/
 data/raw/gnss/
+data/derived/reports/forecast_ledger/
 data/raw/ingv/history/
 data/raw/**/*.json
 data/raw/**/*.metadata.json
