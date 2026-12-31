@@ -42,8 +42,9 @@ a chance of strong shaking (finding 150). State a weekly shaking chance only as 
 worth adopting (findings 143 to 153). Add depth only if the live model is refitted for a new series.
 
 *Next:* ground movement from GNSS stations, which the catalog does not contain. The source is
-open and a sample works (finding 157). It is blocked until the download is agreed: 652 MB for all
-892 stations, or 424 MB for one station per 0.25 degree cell.
+open (finding 157). The download of all 892 stations, 652 MB, was agreed and started on 2026-12-31.
+To resume it, or check that it is complete, run
+`./scripts/fetch-gnss.sh < data/raw/gnss/ngl/stations.txt`.
 
 Ask whether unusual movement over 30 to 90 days raises the chance of an M4+ nearby beyond ETAS.
 Commit the test before comparing anything with earthquakes, and state its power first with planted
