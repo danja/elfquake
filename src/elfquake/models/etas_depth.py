@@ -1,4 +1,4 @@
-"""ETAS in which deep earthquakes trigger less (docs/etas-depth.md).
+"""ETAS in which deep earthquakes trigger less (docs/etas-ideas.md).
 
     python -m elfquake.models.etas_depth factor --events <csv> --out <factor.json>
     python -m elfquake.models.etas_depth run --years 2009 2010 --events <csv> --factor <factor.json> --starts <...> --store <a.npz>

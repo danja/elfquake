@@ -103,21 +103,10 @@ nav:
       - Model candidates: model-candidates.md
       - VLF tile pretraining: vlf-tile-pretraining.md
       - Count target: count-target.md
-      - ETAS baseline: etas-baseline.md
-      - ETAS on the long catalog: etas-long-catalog.md
-      - ETAS in large sequences: etas-sequences.md
-      - Simulated aftershock cascades: etas-simulation.md
-      - Forecasts after an M5+: etas-after-shock.md
-      - The chance of another M4+: etas-shock-chance.md
-      - The chance of shaking at a place: shaking-chance.md
-      - A weekly chance of shaking everywhere: weekly-shaking.md
-      - Would the shaking chances have helped: shaking-lookback.md
-      - The start of a sequence: sequence-start.md
-      - Where sequences start: start-places.md
-      - Older earthquakes in the background: etas-places.md
-      - A neural correction to ETAS: etas-neural.md
-      - Small events as triggers: etas-small-events.md
-      - Earthquake depth in ETAS: etas-depth.md
+      - ETAS forecast model: etas-baseline.md
+      - Live forecasts: etas-live.md
+      - Ideas tested on ETAS: etas-ideas.md
+      - The chance of shaking: shaking-chance.md
       - VLF ionosphere observables: vlf-ionosphere-observables.md
       - Pre-registration v1 (withdrawn): pre-registration.md
       - Pre-registration v2: pre-registration-v2.md

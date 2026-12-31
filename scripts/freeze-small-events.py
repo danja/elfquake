@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recompute the frozen settings of the live small-events companion (docs/etas-small-events.md).
+"""Recompute the frozen settings of the live small-events companion (docs/etas-live.md).
 
     PYTHONPATH=src .venv/bin/python scripts/freeze-small-events.py <M2 catalog.csv> <etas_sequences .npz> ...
 

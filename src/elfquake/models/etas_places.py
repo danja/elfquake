@@ -1,4 +1,4 @@
-"""Older earthquakes used only to place the ETAS background (docs/etas-places.md).
+"""Older earthquakes used only to place the ETAS background (docs/etas-ideas.md).
 
     python -m elfquake.models.etas_places --events <csv> --counts <a.npz ...> --chances <y.npz ...> --out <report.json>
 

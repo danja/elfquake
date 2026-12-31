@@ -1,4 +1,4 @@
-"""What acting on the weekly shaking chance would have meant (docs/shaking-lookback.md).
+"""What acting on the weekly shaking chance would have meant (docs/shaking-chance.md).
 
     python -m elfquake.models.shaking_lookback --inputs <weekly_shaking/y*.npz> --events <csv> --records <csv> --out <report.json>
 

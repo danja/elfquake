@@ -2,6 +2,14 @@
 
 Log of what went wrong, why, and what prevents a repeat. Newest first.
 
+## 2026-12-31: A new page for every experiment
+
+Each forecasting experiment got its own public page, so 15 pages and 14,800 words built up in
+twelve days. The same limits, warnings and definitions were repeated, and the main results were
+hard to find. `docs/README.md` already said to update an existing page first. The pages are now
+four. Add a new experiment as a short section or table row on an existing page. Put the numbered
+result in the findings log and the full tables in the local report.
+
 ## 2026-12-31: Controls that did not know what the model knew
 
 The weekly shaking test asked for a gain in quiet weeks over two simple forecasts. Both had

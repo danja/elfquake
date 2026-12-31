@@ -1,4 +1,4 @@
-"""Do the historical catalog and a fault map show where sequences start? (docs/start-places.md)
+"""Do the historical catalog and a fault map show where sequences start? (docs/etas-ideas.md)
 
     python -m elfquake.models.start_places count --events <csv> --history <cpti15.csv> --faults <diss.kml.zip> --stores <y*.npz>
     python -m elfquake.models.start_places score <same> --out <report.json>

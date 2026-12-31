@@ -1,4 +1,4 @@
-"""Live weekly chance of light shaking for stations and towns (docs/weekly-shaking.md).
+"""Live weekly chance of light shaking for stations and towns (docs/shaking-chance.md).
 
     python -m elfquake.models.weekly_shaking_live freeze --model <model.json> --inputs <y*.npz> --events <csv> \
         --records <csv> --towns <IT.zip> --out <settings.json>

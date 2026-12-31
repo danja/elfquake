@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recompute the frozen scoring settings of the live ETAS series (docs/etas-sequences.md).
+"""Recompute the frozen scoring settings of the live ETAS series (docs/etas-live.md).
 
     PYTHONPATH=src .venv/bin/python scripts/freeze-live-scoring.py data/derived/reports/etas_simulation/sim.npz
 

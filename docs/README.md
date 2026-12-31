@@ -35,21 +35,10 @@ Use this as the master directory map for the `docs/` folder. Prefer updating an 
 *   **[Model Scaling Requirements](model-scaling-requirements.md)**: CPU limits, neural parameters, and sequence scaling constraints (written before the GPU, 2026-12-20).
 *   **[VLF Tile Pretraining](vlf-tile-pretraining.md)**: Label-free GPU encoder on Cumiana and ISEE spectrogram tiles; learned vs RoPE positions.
 *   **[Count Target](count-target.md)**: 1-day count scoring, nested Poisson baselines, B1 driver residualization, and the two VLF nulls.
-*   **[ETAS Baseline](etas-baseline.md)**: Space-time ETAS fit and its catalog-only validation against cell rates.
-*   **[ETAS on the Long Catalog](etas-long-catalog.md)**: Sparse fit from 2005, rolling yearly tests, M4+ forecast skill and its limits.
-*   **[ETAS in Large Sequences](etas-sequences.md)**: Corrections for missing events and sequence productivity, and the live forecast series.
-*   **[Simulated Aftershock Cascades](etas-simulation.md)**: Why simulation was not adopted, and count ranges after an M5+.
-*   **[Forecasts After an M5+](etas-after-shock.md)**: The live series issued 3 hours after a large shock.
-*   **[The Chance of Another M4+](etas-shock-chance.md)**: ETAS chances after an M4+ hold up from 1997 to 2026, and the live series that issues them.
-*   **[The Chance of Shaking at a Place](shaking-chance.md)**: ETAS and a ground-motion formula, tested at strong-motion stations after an M4+.
-*   **[A Weekly Chance of Shaking Everywhere](weekly-shaking.md)**: the same chance for every station and week. It works overall, with weak evidence in quiet periods. Includes the live series.
-*   **[Would the Shaking Chances Have Helped?](shaking-lookback.md)**: a look back at acting on them. Useful within a sequence, with almost no notice of a first shock.
-*   **[The Start of a Sequence](sequence-start.md)**: whether the first 3 hours show that something as large or larger will follow. They do not.
-*   **[Where Sequences Start](start-places.md)**: whether old earthquakes and mapped faults improve the long-term map. They do not.
-*   **[Older Earthquakes in the ETAS Background](etas-places.md)**: whether the catalog from 1985 to 2004 improves the live model. It does not.
-*   **[A Neural Correction to ETAS](etas-neural.md)**: A network finds nothing in the catalog that ETAS misses.
-*   **[Small Events as Triggers](etas-small-events.md)**: INGV's M2.0 to 2.4 events improve 1-day forecasts slightly.
-*   **[Earthquake Depth in ETAS](etas-depth.md)**: Deep earthquakes trigger nothing, but adding this helps too little to adopt.
+*   **[ETAS Forecast Model](etas-baseline.md)**: The aftershock model used as the baseline, its corrections, its tests and the chance of another M4+.
+*   **[Live Forecasts](etas-live.md)**: Every running forecast series, with frozen settings, timers and rules for reading results.
+*   **[Ideas Tested on ETAS](etas-ideas.md)**: Changes to the model, most of them not adopted. Add new ones here.
+*   **[The Chance of Shaking](shaking-chance.md)**: ETAS and a ground-motion formula at stations and towns: after an M4+, weekly, and what acting on it would have meant.
 *   **[Pre-registration v1](pre-registration.md)**: Withdrawn. The first design, test window (2027-01-15 to 02-14) and decision rule for the `era_4` VLF test.
 *   **[Pre-registration v2](pre-registration-v2.md)**: The registered `era_4` VLF test, with ETAS as the baseline and a stated power.
 *   **[Point-Process Scoring](point-process.md)**: A4: VLF as a modulation of the ETAS background, scored by held-out log-likelihood per event.

@@ -1,4 +1,4 @@
-"""Forecasts issued about 3 hours after an M5+ (docs/etas-after-shock.md).
+"""Forecasts issued about 3 hours after an M5+ (docs/etas-live.md).
 
     python -m elfquake.models.etas_after_shock --model <model.json> --root <dir>
 

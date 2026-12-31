@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Two small INGV requests. Forecasts are issued only 3 to 6 hours after an M5+
-# (docs/etas-after-shock.md) or an M4+ (docs/etas-shock-chance.md).
+# (docs/etas-live.md) or an M4+ (docs/etas-baseline.md).
 # Run by elfquake-after-shock.timer. Each series runs even if the other fails.
 set -euo pipefail
 export PYTHONPATH=src OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}"

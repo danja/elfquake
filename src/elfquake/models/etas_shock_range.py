@@ -1,4 +1,4 @@
-"""A better 95% range for counts after an M5+ (docs/etas-after-shock.md).
+"""A better 95% range for counts after an M5+ (docs/etas-live.md).
 
     python -m elfquake.models.etas_shock_range run --set old --years 1990 1996 --events <csv> --store <a.npz>
     python -m elfquake.models.etas_shock_range score --seen <sim.npz> --old <...> --smaller <...> --out <report.json>

@@ -1,4 +1,4 @@
-"""At the start of a sequence, will something as large or larger follow? (docs/sequence-start.md)
+"""At the start of a sequence, will something as large or larger follow? (docs/etas-ideas.md)
 
     python -m elfquake.models.sequence_start run --years 2009 2009 --events <csv> --starts <starts.json> --store <y2009.npz>
     python -m elfquake.models.sequence_start score --events <csv> --stores <y*.npz> --out <report.json>

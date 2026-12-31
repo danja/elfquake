@@ -26,45 +26,20 @@ the time (finding 139). Two targets follow:
 
 ### 1. Let the live ETAS series run
 
-The daily series ([result](etas-sequences.md), finding 142), its
-[small-events companion](etas-small-events.md#live-companion) (finding 145) and the
-[after-shock series](etas-after-shock.md) are running with frozen settings. So is the
-[chance of another M4+](etas-shock-chance.md#live-series) after every M4+ (finding 148).
-Nothing to build. Do not refit the model or change the scoring during a comparison.
+The [live forecasts](etas-live.md) run with frozen settings: daily counts, forecasts after an
+M4+ or M5+, and the [chance of light shaking](shaking-chance.md#live-series). Nothing to build.
+Do not refit a model or change the scoring during a comparison.
 
-*Reading:* use the negative binomial score, not Poisson (finding 143). The
-retrospective years are all seen now. Use them to reject ideas, and the live series
-to support them. About two M5+ a year are expected, in clusters.
+*Reading:* use the negative binomial score, not Poisson (finding 143). The past years are all
+seen now. Use them to reject ideas, and the live series to support them. Expect years, not
+months, before the weekly shaking chance can be judged.
 
-*Closed:* a 7-day M4+ count range after a shock. A valid one is too wide to help
-(finding 147). A chance of another M5+ was too high, so do not issue one (finding 148).
+*Do not issue:* a 7-day M4+ count range (finding 147), a chance of another M5+ (finding 148), or
+a chance of strong shaking (finding 150). State a weekly shaking chance only as below 1% or at
+1% and above (finding 156).
 
-*Closed:* [depth](etas-depth.md) (finding 149). Deep earthquakes trigger nothing, but the
-gain is small. Include it only if the live model is refitted for a new series.
-
-The [chance of light shaking](shaking-chance.md#live-series) at stations and towns is
-issued with each M4+ forecast (finding 150). Do not issue a chance of strong shaking,
-which is not tested.
-
-*Closed:* the [start of a sequence](sequence-start.md) (finding 151). The first 3 hours of
-catalog events do not show whether it will grow.
-
-*Closed:* the historical catalog and a fault map as guides to
-[where sequences start](start-places.md) (finding 152). Ground strain rates were not
-tried, for lack of an open strain grid older than the test years.
-
-*Closed:* [older earthquakes](etas-places.md) in the ETAS background (finding 153). Depth,
-small events, the first hours, old earthquakes, faults and a longer catalog have now each
-been tried. None gives a gain for M4+ that is worth adopting, so stop tuning the catalog
-model.
-
-The [weekly chance of light shaking](weekly-shaking.md#live-series) at stations and towns
-starts with the week of 2027-01-04 (findings 154 and 155). Chances of quiet places are marked
-as unproven. Expect years, not months, before they can be judged.
-
-*Closed:* a [look back](shaking-lookback.md) at acting on these chances (finding 156). They
-suit cheap precautions during a sequence and give almost no notice of a first shock. State a
-weekly chance only as below 1% or at 1% and above.
+*Closed:* tuning ETAS on catalog data. [Eight ideas](etas-ideas.md) gave no gain for M4+ that is
+worth adopting (findings 143 to 153). Add depth only if the live model is refitted for a new series.
 
 *Candidate:* ground movement from GNSS stations, which the catalog does not contain. Ask
 whether unusual movement over days to weeks raises the chance of an M4+ nearby beyond ETAS.
@@ -73,8 +48,7 @@ Fix the test before comparing anything with earthquakes. Movement *after* a larg
 expected and must not count as a signal.
 
 *Not now:* our own waveform processing. Dense catalogs did no better than INGV's small
-events. The connection is slow, so agree any download over a few hundred megabytes
-first.
+events. The connection is slow, so agree any download over a few hundred megabytes first.
 
 ### 2. VLF on real transmitter paths
 
@@ -103,20 +77,11 @@ merge, push or publish it until the data provider agrees to publication
 * **Collection.** `elfquake-prospective.timer` every 30 minutes,
   `elfquake-space-weather.timer` daily. Check
   `/backup/elfquake/elfquake-raw.last-backup` after each refresh.
-* **Daily seismic cycle**, 14:00 UTC user timer (finding 130). Compare ETAS with
-  recent activity on paired days, and check count bias as well as deviance.
-  Confirm the December 29 score appears after the December 30 run (finding 136).
-  Keep the 19-cell series fixed. See the [daily cycle](etas-baseline.md#seismic-only-daily-cycle).
-* **Live ETAS series**, issued by the same timer
-  ([rules](etas-sequences.md#prospective-series)). Check that
-  `data/derived/reports/etas_live/summary.json` advances each day. Forecasts are
-  local files with no off-machine copy or public timestamp yet.
-  On Sundays it also issues the weekly shaking chance. Check that
-  `data/derived/reports/etas_live/shaking/summary.json` gains a week.
-* **After-shock check**, every 30 minutes, after an M5+ ([rules](etas-after-shock.md))
-  and an M4+ ([rules](etas-shock-chance.md#live-series)), with
-  [shaking](shaking-chance.md#live-series). Quiet runs
-  leave no files. Check it with `systemctl --user list-timers`.
+* **[Live forecasts](etas-live.md)**, from two user timers. Check them with
+  `systemctl --user list-timers`. `data/derived/reports/etas_live/summary.json` must advance each
+  day, and `etas_live/shaking/summary.json` must gain a week each Sunday. Compare ETAS with recent
+  activity on paired days, and check count bias as well as deviance. Forecasts are local files
+  with no off-machine copy or public timestamp yet.
 * **Weekly evaluation**, Mondays. Read the series in
   `data/derived/reports/weekly/summary.tsv`, not one line. The
   baseline is ETAS from 2026-12-30, so start a new comparison there.

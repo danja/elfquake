@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Chance of another M4+ nearby, issued 3 to 6 hours after every M4+
-# (docs/etas-shock-chance.md), then the chance of light shaking around it
+# (docs/etas-baseline.md), then the chance of light shaking around it
 # (docs/shaking-chance.md). Called by etas-after-shock.sh. Quiet runs make one small request.
 set -euo pipefail
 export PYTHONPATH=src OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}"

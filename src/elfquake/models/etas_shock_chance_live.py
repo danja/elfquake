@@ -7,7 +7,7 @@
 `cycle` asks INGV for recent M4+ events. For one that is 3 to 6 hours old it pulls the
 full catalog and writes a 1-day and a 7-day forecast before their window opens. Closed
 windows are scored once, from the M4+ list alone. The ETAS model is the frozen one of
-`etas_live`. See docs/etas-shock-chance.md.
+`etas_live`. See docs/etas-baseline.md.
 Research output. It is not a warning service and establishes no prediction skill.
 """
 

@@ -1,4 +1,4 @@
-"""The chance of at least one more M4+ near an M4+ earthquake (docs/etas-shock-chance.md).
+"""The chance of at least one more M4+ near an M4+ earthquake (docs/etas-baseline.md).
 
     python -m elfquake.models.etas_shock_chance run --years 1990 1997 --events <csv> --store <a.npz>
     python -m elfquake.models.etas_shock_chance score --events <csv> --stores <a.npz> ... --out <report.json>

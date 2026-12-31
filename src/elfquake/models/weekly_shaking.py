@@ -1,4 +1,4 @@
-"""The weekly chance of light shaking at every station, in quiet periods too (docs/weekly-shaking.md).
+"""The weekly chance of light shaking at every station, in quiet periods too (docs/shaking-chance.md).
 
     python -m elfquake.models.weekly_shaking inputs --year 2016 --events <csv> --records <csv> --stores <a.npz ...> --out-dir <dir>
     python -m elfquake.models.weekly_shaking count --inputs <y*.npz>
