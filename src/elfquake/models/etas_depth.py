@@ -18,6 +18,8 @@ binomial per cell with shape 0.1. `depth` passes only if
    `etas_shock_chance`) are not below zero.
 Counts of aftershocks by depth over all years were seen before this was fixed. They show
 none after M4+ earthquakes deeper than 150 km, so the direction was known.
+
+Outcome: factor 0. Conditions 1 and 2 were met, 3 was not (1-day chance). Not adopted.
 """
 
 from __future__ import annotations

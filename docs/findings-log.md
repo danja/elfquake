@@ -681,6 +681,8 @@ onward are the detailed findings record.
 
 148. **ETAS gives usable chances of another M4+ nearby after an M4+, 2026-12-30.** [The Chance of Another M4+](etas-shock-chance.md). Issued 3 hours after every M4+ from 1997 to 2026, about 500 windows in about 200 sequences. The method and a pass mark that included a recent-activity baseline were committed first, and both 1 and 7 days passed. Chances above 60% for 7 days were followed by an M4+ 89% of the time, those below 10% by 4.5%. The gain over the recent-activity baseline is +0.080 nats per window for 1 day (0.023 to 0.126) and +0.102 for 7 days (0.004 to 0.270). Checks made afterwards show that this gain comes from inside large sequences. At the first M4+ of a sequence the simple baseline does as well. Chances of another M5+ rest on 5 to 7 sequences and were 1.5 to 1.6 times too high since 2009. **Decision.** Issue it live after every M4+ from 2026-12-31, with the baseline beside it and frozen settings. Issue nothing for M5+.
 
+149. **Deep earthquakes trigger nothing, but telling ETAS so is not worth adopting, 2026-12-31.** [Earthquake Depth in ETAS](etas-depth.md). After 56 isolated M4+ events at 150 km or deeper, nearby activity did not rise. Data before 2009 prefer no triggering from 70 km down, by 44.7 nats. Over 2009 to 2026 the daily M2.5+ gain is +0.0036 nats per event (0.0023 to 0.0052), in 17 of 18 years. Weekly M4+ gains +0.012. The 1-day chance of another M4+ loses 0.0060 per window, which fails the pass mark fixed first. Half of that loss is one coincidence in 2015. **Decision.** No live change. Treat depth as a candidate if the live model is refitted.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside

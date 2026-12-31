@@ -39,8 +39,12 @@ to support them. About two M5+ a year are expected, in clusters.
 *Closed:* a 7-day M4+ count range after a shock. A valid one is too wide to help
 (finding 147). A chance of another M5+ was too high, so do not issue one (finding 148).
 
-*Candidate:* depth. Deep Tyrrhenian earthquakes rarely have aftershocks, but the model
-has no depth input. Test it on past years, against the model without it.
+*Closed:* [depth](etas-depth.md) (finding 149). Deep earthquakes trigger nothing, but the
+gain is small. Include it only if the live model is refitted for a new series.
+
+*Candidate:* shaking instead of magnitude. Turn the ETAS forecast into the chance of
+felt or damaging shaking at a place, with a published ground-motion model, and test it
+on past shaking records. Check the size and terms of the records first.
 
 *Not now:* our own waveform processing. Dense catalogs did no better than INGV's small
 events. The connection is slow, so agree any download over a few hundred megabytes
