@@ -2,7 +2,7 @@
 
 Each idea was tested against the corrected [ETAS model](etas-baseline.md), called `both`.
 **None gives a gain for M4+ earthquakes that is worth adopting.** Tuning on catalog data has
-stopped. New information has to come from another kind of measurement.
+stopped. The first test of another measurement, [ground movement](#ground-movement), also found nothing.
 
 | Idea | Result | Finding |
 | --- | --- | ---: |
@@ -14,6 +14,7 @@ stopped. New information has to come from another kind of measurement.
 | [The first 3 hours of a sequence](#the-first-3-hours-of-a-sequence) | No help | 151 |
 | [Old earthquakes and mapped faults](#old-earthquakes-and-mapped-faults) | No help | 152 |
 | [Catalog years 1985 to 2004](#older-catalog-years) | No help | 153 |
+| [Ground movement from GPS](#ground-movement) | No sign before M4+. Blind to slip below about M6 | 158 |
 
 All tests are retrospective, on a revised catalog. Forecasts learn only from earlier years. Gains are
 in log score (nats), with 95% intervals. From depth onward, the method and pass mark were committed
@@ -115,7 +116,55 @@ The model uses events from May 2005. Part of its background was moved to M3+ seq
 the rule that chose the share set it to zero. With the share held fixed, the older years still added
 nothing.
 
+## Ground movement
+
+Faults can slip slowly without shaking, and that can move GPS stations by millimetres. This test asks
+whether an M4+ is more likely than ETAS expects in the week after unusual movement nearby. It uses
+daily positions at 892 stations, 2009 to 2026.
+
+A 0.5 degree cell is flagged when the last four weeks of movement at stations within 40 km are larger
+than in 95% of earlier weeks. Drift, seasons, jumps and movement shared by the region are removed
+first. Weeks after equipment changes and large earthquakes, volcanic areas, and cells with an M4+
+nearby in the past 91 days are left out. That leaves 60 earthquakes.
+
+| | M4+ in flagged weeks | Expected if unrelated | Ratio to unflagged weeks | Share of time shifts as high |
+| --- | ---: | ---: | ---: | ---: |
+| 2009 to 2026 | 1 of 60 | 3.3 | 0.29 | 81% |
+| 2009 to 2016 | 0 of 27 | 1.0 | 0 | 100% |
+| 2017 to 2026 | 1 of 33 | 2.2 | 0.45 | 56% |
+
+Both pass marks were missed. They were a share of 5% or less, and a ratio above 1 in both halves.
+
+**What this rules out.** Artificial slow slip was added before made-up earthquakes. If slip equal to
+an M6 came before 20% of M4+ earthquakes, the test would pass 84% of the time. Slip equal to an M5.5,
+the size reported at Pollino in 2012, would almost always be missed. Stations are too far apart and
+too noisy for that. So slip of about M6 is not a common warning sign, and smaller slip is untested.
+
+**This is a corrected run.** The first (`dc351c1`) also failed, with a ratio of 1.62 and 12% of shifts as
+high. Two stations that had been moved by metres, with no entry in the published list, caused 3 of its
+5 flagged earthquakes. The correction (`524e177`) kept the settings and pass marks.
+
+Data: Nevada Geodetic Laboratory, CC BY 4.0, [Blewitt et al. (2018)](https://doi.org/10.1029/2018EO104623).
+
 ## Commands and full detail
+
+<details markdown="1"><summary>Ground movement</summary>
+
+```sh
+export PYTHONPATH=src OMP_NUM_THREADS=1
+root=data/derived/reports/ground_movement
+counts=$(ls data/derived/reports/etas_sequences/[abcd].npz)
+.venv/bin/python scripts/list-gnss-stations.py \
+  --cells data/derived/reports/etas_live/forecasts/2027-01-01_1d.json > data/raw/gnss/ngl/stations.txt
+./scripts/fetch-gnss.sh < data/raw/gnss/ngl/stations.txt        # 640 MB, about an hour, can be resumed
+.venv/bin/python -m elfquake.models.ground_movement movement --counts $counts --out $root/movement_fixed.npz
+.venv/bin/python -m elfquake.models.ground_movement power --movement $root/movement_fixed.npz --counts $counts --out $root/power_fixed.json
+.venv/bin/python -m elfquake.models.ground_movement score --movement $root/movement_fixed.npz --counts $counts --out $root/score_fixed.json
+```
+
+The method also needs NGL's `NGLStationPages/steps.txt` in the station folder.
+
+</details>
 
 After-shock range code: `src/elfquake/models/etas_shock_range.py`. The other modules are named below.
 

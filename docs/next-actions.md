@@ -41,18 +41,9 @@ a chance of strong shaking (finding 150). State a weekly shaking chance only as 
 *Closed:* tuning ETAS on catalog data. [Eight ideas](etas-ideas.md) gave no gain for M4+ that is
 worth adopting (findings 143 to 153). Add depth only if the live model is refitted for a new series.
 
-*Next:* ground movement from GNSS stations, which the catalog does not contain. The source is
-open (finding 157). The download of all 892 stations, 652 MB, was agreed and started on 2026-12-31.
-To resume it, or check that it is complete, run
-`./scripts/fetch-gnss.sh < data/raw/gnss/ngl/stations.txt`.
-
-Ask whether unusual movement over 30 to 90 days raises the chance of an M4+ nearby beyond ETAS.
-Commit the test before comparing anything with earthquakes, and state its power first with planted
-signals. Remove movement shared by many stations, seasonal movement and equipment steps. Movement
-*after* a large earthquake is expected and must not count as a signal.
-
-*Reading:* expect little. A station can show slow slip only if it is about as large as an M5
-earthquake and close by. A null result would not rule out smaller slip.
+*Closed:* [ground movement from GNSS stations](etas-ideas.md#ground-movement) (finding 158). It gave no
+sign before M4+ earthquakes, and can only see slow slip of about M6. Reopen only for a denser network
+or a method shown to find M5.5 with planted signals.
 
 *Not now:* our own waveform processing. Dense catalogs did no better than INGV's small
 events. The connection is slow, so agree any download over a few hundred megabytes first.

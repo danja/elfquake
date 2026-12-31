@@ -2,6 +2,15 @@
 
 Log of what went wrong, why, and what prevents a repeat. Newest first.
 
+## 2026-12-31: Scored before looking at the largest values
+
+The ground movement test was scored while two stations showed "movement" of 6 and 147 metres. They
+had been moved, and the published list of changes did not say so. They caused 3 of the 5 flagged
+earthquakes. The warning was visible before scoring: the 99th percentile of the scaled movement was
+7, about twice what noise gives, and it was put down to noise. The run was corrected with the same
+settings, but the first result had been seen. Before scoring, list the largest values in real units
+and explain each one. Do not trust a published list of faults to be complete.
+
 ## 2026-12-31: A new page for every experiment
 
 Each forecasting experiment got its own public page, so 15 pages and 14,800 words built up in
