@@ -98,15 +98,17 @@ def sequences(times, x, y):
     return np.unique(label, return_inverse=True)[1]
 
 
-def fit_logistic(features, outcome):
+def fit_logistic(features, outcome, weight=None):
     """Ridge logistic fit as (centre, spread, coefficients). The intercept is not shrunk."""
+    weight = np.ones(len(outcome)) if weight is None else weight
     centre, spread = features.mean(axis=0), np.maximum(features.std(axis=0), 1e-6)
     design = np.c_[np.ones(len(features)), (features - centre) / spread]
     penalty = RIDGE * np.diag(np.r_[1e-3, np.ones(features.shape[1])])
     beta = np.zeros(design.shape[1])
     for _ in range(50):
         p = 1 / (1 + np.exp(-np.clip(design @ beta, -30, 30)))
-        step = np.linalg.solve((design.T * (p * (1 - p))) @ design + penalty, design.T @ (outcome - p) - penalty @ beta)
+        step = np.linalg.solve((design.T * (weight * p * (1 - p))) @ design + penalty,
+                               design.T @ (weight * (outcome - p)) - penalty @ beta)
         beta += step * min(1.0, 2 / max(np.abs(step).max(), 1e-12))
         if np.abs(step).max() < 1e-8:
             break
