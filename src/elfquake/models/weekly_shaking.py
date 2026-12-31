@@ -41,6 +41,13 @@ Outcome: both passed. `follow_up` was added afterwards and is not part of the te
 turned out weaker than `rate` in quiet weeks, because both learn their level from years with
 large sequences. The checks add `steady`, the ETAS background alone, and let every control
 learn from earlier weeks of the same kind, so each knows that a week is quiet.
+
+`shallow` is a correction, also added after the test. The ETAS rate includes earthquakes too
+deep to shake the surface, and `shaking` expected 3.6 times too much where most are deep. It
+multiplies the rate in each cell by the share of earlier M2.5+ events above 30 km there, drawn
+towards the share of all cells by 10 events of weight. Rule fixed before scoring it: the live
+series uses it if its gain over `shaking` is above zero for all weeks and not below zero in
+either period.
 """
 
 from __future__ import annotations
@@ -74,6 +81,7 @@ FIRST_SCORED = 2010
 MODELS = ("rate", "history", "recent", "shaking")
 HALVES = {"2010-2016": (2010, 2016), "2017-2025": (2017, 2025)}
 CALIBRATION = (0.5, 2.0)
+SHALLOW_WEIGHT = 10.0
 BANDS = (0, 0.0003, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0)
 HISTORY = slice(0, 3)
 
@@ -105,6 +113,7 @@ class FineMap:
         gx, gy = np.meshgrid(self.x0 + (np.arange(self.nx) + 0.5) * STEP_KM, self.y0 + (np.arange(self.ny) + 0.5) * STEP_KM, indexing="ij")
         cell = grid.index(gx.ravel(), gy.ravel())
         inside = np.flatnonzero(cell >= 0)
+        self.square_cell = cell
         # A rate given for a coarse cell is spread evenly over the squares inside it.
         count = np.bincount(cell[inside], minlength=int(grid.active.sum()))
         spread = csr_matrix((1 / count[cell[inside]], (inside, cell[inside])), shape=(size, len(count)))
@@ -112,6 +121,20 @@ class FineMap:
 
     def index(self, x, y):
         return ((x - self.x0) // STEP_KM).astype(int) * self.ny + ((y - self.y0) // STEP_KM).astype(int)
+
+
+def shallow_share(events, setup, before):
+    """Share of M2.5+ events since 2005 and before `before` (days) that are above 30 km, for each coarse cell."""
+    region, projection, grid = setup
+    rows = [r for r in csv.DictReader(Path(events).open(newline="", encoding="utf-8"))
+            if r["event_type"] == "earthquake" and r["magnitude"] and float(r["magnitude"]) >= M0 - 1e-9 and r["event_time_utc"] >= START]
+    t = days_since(START, [r["event_time_utc"] for r in rows])
+    lat, lon, depth = (np.array([float(r[k] or 0) for r in rows]) for k in ("latitude", "longitude", "depth_km"))
+    cell = grid.index(*projection.xy(lat, lon))
+    use = (cell >= 0) & (t < before)
+    size = int(grid.active.sum())
+    every, near = np.bincount(cell[use], minlength=size), np.bincount(cell[use], depth[use] < MAX_DEPTH_KM, minlength=size)
+    return (near + SHALLOW_WEIGHT * near.sum() / every.sum()) / (every + SHALLOW_WEIGHT)
 
 
 class Offspring:
@@ -193,6 +216,8 @@ def inputs(year, events, records_path, stores):
     before = (lt < data["anchor"][weeks[0]]) & (grid.index(large[2], large[3]) >= 0)
     long_term = fine.cell_reach @ ((1 - EVEN) * smooth(grid, large[2][before], large[3][before], SMOOTH_KM) + EVEN / grid.active.sum())
     code, times = own_history(records_path, stations, origin)
+    share = shallow_share(events, (region, projection, grid), data["anchor"][weeks[0]])
+    square_share = np.where(fine.square_cell >= 0, share[fine.square_cell], 0.0)
     out, extra, error = [], [], []
     for i in weeks:
         anchor = data["anchor"][i]
@@ -213,7 +238,9 @@ def inputs(year, events, records_path, stores):
         out.append(np.c_[np.full(on.sum(), anchor), np.full(on.sum(), year), sites[on], result, quiet[on], mean[on],
                          own[on], np.log(np.maximum(long_term[on], 1e-12)), np.log(stations.vs30[sites][on]),
                          recent_features(stations, sites[on], catalog, anchor)])
-        extra.append(np.c_[fine.cell_reach @ data["missing_background"][i], nearest][on])
+        shallow = (fine.reach @ (squares * square_share) + fine.cell_reach @ (data["missing_background"][i] * share)) * data["missing_cascade"][i]
+        deep = 1 - share[grid.index(stations.x[sites], stations.y[sites])]
+        extra.append(np.c_[fine.cell_reach @ data["missing_background"][i], nearest, shallow, deep][on])
     a, b = np.array(error).T
     return np.concatenate(out), np.concatenate(extra), float(np.max(np.abs(a / b - 1)))
 
@@ -224,7 +251,8 @@ def load_inputs(paths):
     rows, extra = rows[order], extra[order]
     return {"anchor": rows[:, 0], "year": rows[:, 1].astype(int), "site": rows[:, 2].astype(int), "outcome": rows[:, 3].astype(int),
             "quiet": rows[:, 4] == 1, "mean": rows[:, 5], "features": rows[:, 6:],
-            "steady": extra[:, 0], "nearest": extra[:, 1]}
+            "steady": extra[:, 0], "nearest": extra[:, 1],
+            "shallow": extra[:, 2], "deep": extra[:, 3]}
 
 
 def linear(fit, features):
@@ -329,6 +357,25 @@ def controls(d, use):
     return out
 
 
+def shallow_check(d):
+    """Gain of the shallow correction over the tested forecast, and expected over observed by depth."""
+    d = {k: v[d["outcome"] >= 0] for k, v in d.items()}
+    y, year = d["outcome"] == 1, d["year"]
+    chance = {"shaking": rolling(d)["shaking"], "shallow": rolling({**d, "mean": d["shallow"]})["shaking"]}
+    p = {m: np.clip(v, FLOOR, 1 - FLOOR) for m, v in chance.items()}
+    change = np.where(y, np.log(p["shallow"] / p["shaking"]), np.log1p(-p["shallow"]) - np.log1p(-p["shaking"]))
+    scored, block, out = year >= FIRST_SCORED, half_year(year, d["anchor"]), {}
+    for name, kind in (("all", scored), ("quiet", scored & d["quiet"]), ("under 5% deep", scored & (d["deep"] < 0.05)),
+                       ("5 to 50% deep", scored & (d["deep"] >= 0.05) & (d["deep"] < 0.5)), ("over 50% deep", scored & (d["deep"] >= 0.5))):
+        halves = {k: kind & (year >= a) & (year <= b) for k, (a, b) in HALVES.items()}
+        per = lambda u: round(float(change[u].sum() / max(y[u].sum(), 1)), 4)
+        out[name] = {"station_weeks": int(kind.sum()), "yes": int(y[kind].sum()), "gain": per(kind), "interval": ratio_interval(change[kind], y[kind], block[kind]),
+                     **{k: per(u) for k, u in halves.items()},
+                     "expected": {m: {k: round(float(p[m][u].sum()), 1) for k, u in halves.items()} for m in p}, "observed": {k: int(y[u].sum()) for k, u in halves.items()}}
+    out["adopt"] = out["all"]["gain"] > 0 and all(out["all"][k] >= 0 for k in HALVES)
+    return out
+
+
 def follow_up(d):
     """Checks chosen after scoring. Is the gain more than knowing places, or than knowing that a week is quiet?"""
     out = {}
@@ -386,12 +433,15 @@ def main():
             print(f"{name}: station-weeks {use.sum()}, unknown {(d['outcome'][use] < 0).sum()}, yes {y[use].sum()} in {len(np.unique(d['anchor'][y & use]))} weeks")
         return
     report = score(d)
-    report["follow_up"] = follow_up(d)
+    report["follow_up"], report["shallow_check"] = follow_up(d), shallow_check(d)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     for name, entry in report.items():
         print(name)
         for k, v in entry.items():
+            if name == "shallow_check":
+                print("   ", k, json.dumps(v))
+                continue
             if name == "follow_up":
                 for part, checks in v.items():
                     print("   ", k, part)

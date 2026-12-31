@@ -1,6 +1,8 @@
 """Weekly shaking chances use only earlier years, rank by expected shaking and count blocks as units."""
 
+import tempfile
 import unittest
+from pathlib import Path
 
 import numpy as np
 
@@ -62,6 +64,20 @@ class WeeklyShakingTests(unittest.TestCase):
         good, bad = weekly.score(sample()), weekly.score(sample(useful=False))
         self.assertTrue(good["pass"]["A"]["all"] and good["pass"]["B"]["all"])
         self.assertFalse(bad["pass"]["A"]["all"] or bad["pass"]["B"]["all"])
+
+    def test_shallow_share_uses_only_earlier_events(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "events.csv"
+            row = "{},42.7,13.2,{},3.0,earthquake\n"
+            path.write_text("event_time_utc,latitude,longitude,depth_km,magnitude,event_type\n" + "".join(
+                [row.format("2010-01-01T00:00:00Z", 200)] * 30 + [row.format("2010-01-02T00:00:00Z", 10)] * 10 + [row.format("2020-01-01T00:00:00Z", 10)] * 50))
+            region, projection, grid, _ = weekly.geometry()
+            cell = grid.index(*projection.xy(np.array([42.7]), np.array([13.2])))[0]
+            early, late = (weekly.shallow_share(path, (region, projection, grid), float(weekly.days_since(weekly.START, [t])[0]))
+                           for t in ("2015-01-01T00:00:00Z", "2021-01-01T00:00:00Z"))
+        self.assertAlmostEqual(early[cell], 0.25)
+        self.assertGreater(late[cell], 0.6)
+        self.assertTrue((early > 0).all() and (early <= 1).all())
 
     def test_unknown_stations_are_left_out(self):
         d = sample()
