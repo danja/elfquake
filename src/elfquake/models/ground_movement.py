@@ -35,6 +35,12 @@ Fixed before scoring. The idea passes only if
 The choice of 4 or 13 weeks and of the index is made by `power`, which uses planted signals at
 made-up earthquakes and never compares movement with real ones. It is recorded in CHOSEN.
 
+What the planted signals showed, before scoring (400 repeats, 61 earthquakes): mark 1 is passed in
+4.5% of runs with nothing planted. With slow slip equal to M6 in the 90 days before 10, 20 or 40% of
+earthquakes it is passed in 36, 80 and 100%. With slip equal to M5.5 before 40% it is passed in 8%.
+Twelve other ways to combine stations found at most 13% of M5.5 slips, where chance gives about 5%.
+So this can test for slip of about M6. It says nothing about slip of M5.5 or less.
+
 Limits. Final positions are used. A live version would have the rapid ones. The jump list includes
 changes found by its authors, but a jump after the forecast time is never used.
 """
@@ -66,7 +72,7 @@ REACH_KM, SHARE, THRESHOLD_VALUES = 40, 0.95, 2000
 RECENT_DAYS, SMALLEST_SHIFT = 91, 26
 VOLCANOES = ((37.75, 15.00), (40.83, 14.14), (40.82, 14.43), (38.79, 15.21), (38.40, 14.96))
 HALVES = {"2009-2016": (2009, 2016), "2017-2026": (2017, 2026)}
-CHOSEN = None                                # (weeks, index), set from `power` before `score`
+CHOSEN = (4, "mean_square")                  # best of four in `power`, set before `score`
 DEPTH_KM, RIGIDITY = 8.0, 3e10
 
 
@@ -273,12 +279,13 @@ def ramp(days_before, window):
     return np.clip(1 + t / 90, 0, 1).mean(axis=1)
 
 
-def power(movement, counts, sizes=(5.0, 5.5, 6.0), shares=(0.0, 0.1, 0.2, 0.4), repeats=200, seed=5):
+def power(movement, counts, sizes=(5.0, 5.5, 6.0), shares=(0.0, 0.1, 0.2, 0.4), repeats=200, seed=5,
+          windows=WINDOWS, indexes=INDEXES):
     """How often planted slow slip before made-up earthquakes passes mark 1. Real earthquakes are used only for their number."""
     _, large, mean, scored = outcomes(counts)
     report = {}
-    for window in WINDOWS:
-        for index in INDEXES:
+    for window in windows:
+        for index in indexes:
             f = Flags(movement, window, index)
             use = scored & f.covered
             total = int((large & use).sum())
@@ -309,6 +316,18 @@ def power(movement, counts, sizes=(5.0, 5.5, 6.0), shares=(0.0, 0.1, 0.2, 0.4), 
                         "passes": passed / repeats, **({"slip_flagged": round(float(np.mean(seen)), 3)} if seen else {})}
             report[f"{window} weeks, {index}"] = entry
     return report
+
+
+def _power(job):
+    path, counts, repeats, window, index = job
+    return power(dict(np.load(path)), counts, repeats=repeats, windows=(window,), indexes=(index,))
+
+
+def all_power(path, counts, repeats, workers):
+    """`power` with one process for each choice."""
+    jobs = [(path, counts, repeats, w, i) for w in WINDOWS for i in INDEXES]
+    with ProcessPoolExecutor(min(workers, len(jobs))) as pool:
+        return {k: v for part in pool.map(_power, jobs) for k, v in part.items()}
 
 
 def score(movement, counts):
@@ -359,8 +378,10 @@ def main():
     if args.step == "movement":
         np.savez_compressed(args.out, **prepare(args.stations, args.counts, args.workers))
         return
-    movement = dict(np.load(args.movement))
-    report = power(movement, args.counts, repeats=args.repeats) if args.step == "power" else score(movement, args.counts)
+    if args.step == "power":
+        report = all_power(args.movement, args.counts, args.repeats, args.workers)
+    else:
+        report = score(dict(np.load(args.movement)), args.counts)
     args.out.write_text(json.dumps(report, indent=1) + "\n")
     print(json.dumps(report, indent=1))
 
