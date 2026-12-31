@@ -24,6 +24,8 @@ A. The first hours add information if the gain in log score of `early` over `con
    95% interval above zero (resampling sequences) and is above zero in both eras.
 B. `early` is a better forecast if its gains over `activity` and over `etas` both have an
    interval above zero, and expected over observed is 0.75 to 1.33 in both eras.
+
+Outcome: neither was met. `follow_up` was added afterwards and is not part of the test.
 """
 
 from __future__ import annotations
@@ -48,6 +50,7 @@ HORIZON = 7
 PLACE_KM, PLACE_PRIOR = 75.0, 5.0
 MINIMUM = 100                                # closed windows needed before the first forecast
 ACTIVITY, CONTEXT = 2, 6                     # leading feature columns that each model uses
+RELAXED, SHUFFLES = 1e3, 499                 # makes the ridge negligible; shuffles for the follow-up
 MODELS = ("rate", "activity", "etas", "context", "early")
 BANDS = (0, 0.03, 0.06, 0.1, 0.2, 0.4, 1.0)
 FEATURES = ("largest", "log_count_7d", "log_etas", "log_before_30d", "place_share", "deep",
@@ -161,6 +164,50 @@ def passes(entry):
             and all(CALIBRATION[0] <= ratio[k] <= CALIBRATION[1] for k in ERAS)}
 
 
+def log_likelihood(features, yes):
+    """In-sample fit of a barely penalised logistic, scaled as in `fit_logistic`."""
+    centre, spread, beta = fit_logistic(features, yes.astype(float), RELAXED * np.ones(len(yes)))
+    p = 1 / (1 + np.exp(-(np.c_[np.ones(len(yes)), (features - centre) / spread] @ beta)))
+    return float(np.where(yes, np.log(p), np.log1p(-p)).sum())
+
+
+def follow_up(anchors, found, label, year, chance):
+    """Checks chosen after scoring: is a real signal hidden by the cost of fitting more inputs?"""
+    features, yes = found["features"], found["yes"]
+    ok, out = np.isfinite(chance["early"]), {"in_sample": {}, "etas_plus_one": {}, "etas_over_rate": {}, "by_small_events": []}
+    rng = np.random.default_rng(5)
+    for name, use in (("all", np.ones(len(yes), bool)), ("2009-2026", year >= 2009), ("largest M3.5+", features[:, 0] >= 3.5 - 1e-9)):
+        f, o = features[use], yes[use]
+        base = log_likelihood(f[:, :CONTEXT], o)
+        real = 2 * (log_likelihood(f, o) - base)
+        mixed = [2 * (log_likelihood(np.c_[f[:, :CONTEXT], f[rng.permutation(len(o)), CONTEXT:]], o) - base) for _ in range(SHUFFLES)]
+        out["in_sample"][name] = {"starts": len(o), "yes": int(o.sum()), "first_hours_statistic": round(real, 2),
+                                  "shuffled_95th": round(float(np.percentile(mixed, 95)), 2),
+                                  "p": round((1 + sum(v >= real for v in mixed)) / (SHUFFLES + 1), 4)}
+    planted = np.where(rng.random(len(yes)) < 0.35, yes, rng.random(len(yes)) < yes.mean()).astype(float)
+    for name, column in (*((FEATURES[k], features[:, k]) for k in range(CONTEXT, features.shape[1])), ("planted signal", planted)):
+        pair = np.c_[features[:, 2], column]
+        gain = np.full(len(yes), np.nan)
+        for i in np.flatnonzero(ok):
+            n = int(np.searchsorted(anchors + HORIZON, anchors[i], side="right"))
+            p, q = (apply_logistic(fit_logistic(v[:n], yes[:n].astype(float)), v[i]) for v in (pair, pair[:, :1]))
+            gain[i] = float(log_score(p, yes[i]) - log_score(q, yes[i]))
+        out["etas_plus_one"][name] = [round(float(gain[ok].mean()), 5), *interval(gain[ok], np.unique(label[ok], return_inverse=True)[1])]
+    gain = (log_score(chance["etas"], yes) - log_score(chance["rate"], yes))
+    parts = {"all": ok, **{k: ok & (year >= a) & (year <= b) for k, (a, b) in ERAS.items()}}
+    for name, use in parts.items():
+        out["etas_over_rate"][name] = [round(float(gain[use].mean()), 5), *interval(gain[use], np.unique(label[use], return_inverse=True)[1])]
+    p = chance["etas"]
+    out["etas_bands"] = [{"band": [a, b], "starts": int(u.sum()), "mean_chance": round(float(p[u].mean()), 3), "observed": round(float(yes[u].mean()), 3)}
+                         for a, b in zip(BANDS, BANDS[1:]) for u in [ok & (p >= a) & (p < b)] if u.any()]
+    small = np.rint(np.expm1(features[:, CONTEXT])).astype(int)
+    for low, high in ((0, 0), (1, 2), (3, 5), (6, 999)):
+        use = (small >= low) & (small <= high)
+        out["by_small_events"].append({"small_events_3h": [low, high], "starts": int(use.sum()), "yes": int(yes[use].sum()),
+                                       "observed": round(float(yes[use].mean()), 3), "etas_mean": round(float(p[use & ok].mean()), 3)})
+    return out
+
+
 def prepared(events_csv, stores):
     region, projection, grid, touching = geometry()
     t, lat, lon, magnitudes, depth = load_depths(events_csv, CATALOG_MIN, EARLY)
@@ -184,6 +231,7 @@ def score(events_csv, stores):
     ok = np.isfinite(chance["early"])
     entry = compare({m: p[ok] for m, p in chance.items()}, found["yes"][ok], np.unique(label[ok], return_inverse=True)[1], data["year"][ok])
     entry["pass"] = passes(entry)
+    entry["follow_up"] = follow_up(data["anchor"], found, label, data["year"], chance)
     entry["early_coefficients"] = dict(zip(FEATURES, np.round(fit_logistic(found["features"], found["yes"].astype(float))[2][1:], 3).tolist()))
     entry["rows"] = [{"anchor_days_since_1985": round(float(data["anchor"][i]), 4), "largest": float(found["largest"][i]),
                       "yes": bool(found["yes"][i]), **{m: round(float(chance[m][i]), 4) for m in MODELS}} for i in np.flatnonzero(ok)]
@@ -226,6 +274,10 @@ def main():
         print(f"  {name:24s} {v}")
     for band in report["models"]["early"]["bands"]:
         print("   ", band)
+    for name, v in report["follow_up"].items():
+        print("  after the test:", name)
+        for item in (v.items() if isinstance(v, dict) else v):
+            print("   ", item)
 
 
 if __name__ == "__main__":

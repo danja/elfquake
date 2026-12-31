@@ -8,6 +8,31 @@ This is a retrospective research test. It does not predict main shocks and is no
 warning service. For official information in Italy use INGV and the Civil Protection
 Department.
 
+## Result
+
+**No. The first 3 hours do not help, and neither pass mark was met.** The method and the
+pass marks were committed before any score was seen (`7405097`).
+
+Of 2,049 scored starts, 219 (11%) were followed by something as large or larger. ETAS gave
+the best forecast. The first-hours numbers made theirs slightly worse.
+
+| Forecast | Log score per start | Share of the yes cases in its highest tenth |
+| --- | ---: | ---: |
+| `rate` | -0.3409 | 6% |
+| `activity` | -0.3313 | 19% |
+| `etas` | **-0.3272** | 21% |
+| `context` | -0.3311 | 20% |
+| `early` | -0.3366 | 18% |
+
+| Gain in log score per start | All | 1990 to 2008 | 2009 to 2026 |
+| --- | ---: | ---: | ---: |
+| `early` over `context` (A) | -0.0054 (-0.0084 to -0.0028) | -0.0070 | -0.0037 |
+| `early` over `activity` (B) | -0.0053 (-0.0125 to 0.0021) | -0.0098 | -0.0003 |
+| `early` over `etas` (B) | -0.0093 (-0.0166 to -0.0024) | -0.0135 | -0.0048 |
+
+The chances of `early` added up correctly (expected over observed 1.00 in both eras), so
+it failed on information and not on calibration.
+
 ## Why
 
 The [chance of another M4+](etas-shock-chance.md) is useful inside large sequences. At the
@@ -44,6 +69,39 @@ Fixed before scoring, after seeing only the number of starts and outcomes. Inter
   2026.
 * **B. `early` is a better forecast** if its gains over `activity` and over `etas` both have
   an interval above zero, and expected over observed is 0.75 to 1.33 in both eras.
+
+## Checks after scoring
+
+These were chosen after the scores were seen.
+
+* **No hidden signal.** Fitted to all starts at once, the five numbers explain no more
+  than the same numbers shuffled between starts (p = 0.94). The same holds for 2009 to
+  2026 (p = 0.27) and for starts that reached M3.5 (p = 0.44).
+* **One at a time** beside the ETAS count, no number gains. The best upper limit is
+  +0.0011 per start. A planted signal, made from the outcome with noise, gained +0.043,
+  so the method can find a strong one.
+* **There is little to see.** 85% of starts had no M2.0 to 2.4 event nearby in the 3
+  hours. In a sample of 24 starts since 2009, INGV's catalog held an event below M2
+  within 30 km for only 8. Fetching the smaller events would not change this much.
+* **ETAS over `rate`** is +0.0137 (0.0033 to 0.0242), but +0.0094 (-0.0086 to 0.0275) for
+  2009 to 2026 alone.
+
+| ETAS chance | Starts | Mean chance | Observed |
+| --- | ---: | ---: | ---: |
+| 0 to 3% | 196 | 2% | 4% |
+| 3 to 6% | 392 | 5% | 5% |
+| 6 to 10% | 544 | 8% | 9% |
+| 10 to 20% | 722 | 14% | 14% |
+| 20 to 40% | 187 | 25% | 21% |
+| 40 to 100% | 8 | 47% | 25% |
+
+## What it means
+
+* At the start of a sequence, no forecast here says much more than "about 1 in 10". ETAS
+  separates starts at 4% from starts at 21%, and rarely goes higher.
+* The test covers events in INGV's catalog. It says nothing about signals in the
+  waveforms themselves, or about earthquakes too small for the catalog.
+* The catalog is a later revision, so a live forecast would see less, not more.
 
 ## Reproduce
 

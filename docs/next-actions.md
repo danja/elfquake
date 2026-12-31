@@ -44,8 +44,15 @@ gain is small. Include it only if the live model is refitted for a new series.
 
 The [chance of light shaking](shaking-chance.md#live-series) at stations and towns is
 issued with each M4+ forecast (finding 150). Do not issue a chance of strong shaking,
-which is not tested. *Candidate:* the start of a sequence, where ETAS does no better than
-recent activity. That is when a forecast is most wanted.
+which is not tested.
+
+*Closed:* the [start of a sequence](sequence-start.md) (finding 151). The first 3 hours of
+catalog events do not show whether it will grow.
+
+*Candidate:* where sequences start. The model places its background from past M2.5+
+events only. Fault maps, ground strain rates and the historical catalog have not been
+tried. First check their licences, sizes and publication dates: a map drawn after a test
+earthquake may already know about it.
 
 *Not now:* our own waveform processing. Dense catalogs did no better than INGV's small
 events. The connection is slow, so agree any download over a few hundred megabytes

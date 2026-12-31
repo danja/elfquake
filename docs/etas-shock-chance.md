@@ -80,7 +80,8 @@ These checks were chosen after the test was scored.
 | Later windows | +0.132 (0.048 to 0.200) | +0.172 (0.006 to 0.468) |
 
 * **At the first M4+ of a sequence, ETAS is no better than `activity`.** Both beat the
-  plain rate. Only 17 of 203 first windows had another M4+ within 7 days.
+  plain rate. Only 17 of 203 first windows had another M4+ within 7 days. The first 3
+  hours [do not help](sequence-start.md) to tell which sequences grow.
 * **High chances come from few sequences.** The 152 windows above 60% belong to 10, and
   65 of them to central Italy from 2016.
 * **M5+ is not tested.** Only 5 sequences had another M5+ within 1 day and 7 within 7
