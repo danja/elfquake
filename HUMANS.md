@@ -23,7 +23,7 @@ the only way to do path-specific B2. Ask:
 
 ## 3. Decide on an off-site backup
 
-Raw data is copied nightly to `/backup/elfquake`, but that disk is in the same
+Raw data and the live forecasts are copied nightly to `/backup/elfquake`, but that disk is in the same
 machine. Choose whether a second copy elsewhere is worth it (for example a
 cloud bucket or another host), and Claude can script it.
 

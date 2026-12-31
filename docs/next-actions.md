@@ -74,12 +74,13 @@ merge, push or publish it until the data provider agrees to publication
 
 * **Collection.** `elfquake-prospective.timer` every 30 minutes,
   `elfquake-space-weather.timer` daily. Check
-  `/backup/elfquake/elfquake-raw.last-backup` after each refresh.
+  `/backup/elfquake/elfquake-raw.last-backup` and `elfquake-live.last-backup` after each refresh.
 * **[Live forecasts](etas-live.md)**, from two user timers. Check them with
   `systemctl --user list-timers`. `data/derived/reports/etas_live/summary.json` must advance each
   day, and `etas_live/shaking/summary.json` must gain a week each Sunday. Compare ETAS with recent
   activity on paired days, and check count bias as well as deviance. Forecasts are local files
-  with a [signed date](etas-live.md#proof-of-date) but no off-machine copy yet. Run
+  with a [signed date](etas-live.md#proof-of-date) and a [nightly
+  copy](development-environment.md#nightly-backup) on a second disk in the same machine. Run
   `python -m elfquake.forecast_ledger verify` each week, and `publish` before each push.
 * **Weekly evaluation**, Mondays. Read the series in
   `data/derived/reports/weekly/summary.tsv`, not one line. The
