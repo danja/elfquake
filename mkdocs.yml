@@ -109,6 +109,7 @@ nav:
       - Simulated aftershock cascades: etas-simulation.md
       - Forecasts after an M5+: etas-after-shock.md
       - The chance of another M4+: etas-shock-chance.md
+      - The chance of shaking at a place: shaking-chance.md
       - A neural correction to ETAS: etas-neural.md
       - Small events as triggers: etas-small-events.md
       - Earthquake depth in ETAS: etas-depth.md

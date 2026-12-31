@@ -26,6 +26,9 @@ the 7-day chance of 10 cm/s^2 or more. `shaking` passes only if
 2. that gain is above zero in both halves, 2009 to 2016 and 2017 to 2025;
 3. the expected share of sites is 0.75 to 1.33 times the observed share in both halves.
 1-day windows and 50 cm/s^2 have a yes in only 4 to 7 sequences and are described, not tested.
+
+Outcome: passed. `follow_up` and `score --unknown-as-no` were added afterwards and are not
+part of the test.
 """
 
 from __future__ import annotations
@@ -240,8 +243,24 @@ def rolling(horizon, window, anchor, outcome, features, means):
     return out
 
 
-def evaluate(d, horizon, level):
-    known = d["outcome"][level] >= 0
+def follow_up(value, chance, outcome, window, group, weight):
+    """Checks chosen after scoring: does the gain over `activity` rest on a few large sequences?"""
+    gain, windows = value["shaking"] - value["activity"], np.array([len(np.unique(window[group == g])) for g in range(group.max() + 1)])
+    largest = np.argsort(-windows, kind="stable")[:3]
+    opening = np.isin(window, [window[group == g].min() for g in range(group.max() + 1)])
+    out = {}
+    for name, use, w in (("each_sequence_counts_once", np.ones(len(gain), bool), weight / windows[group]),
+                         ("without_three_largest", ~np.isin(group, largest), weight),
+                         ("first_window", opening, weight), ("later_windows", ~opening, weight)):
+        part = np.unique(group[use], return_inverse=True)[1]
+        out[name] = {"windows": len(np.unique(window[use])), "sequences_with_yes": len(np.unique(part[outcome[use]])),
+                     "gain_over_activity": [round(float((gain * w)[use].sum() / w[use].sum()), 4), *interval(gain[use], part, weight=w[use])],
+                     **{k: round(float((v * w)[use].sum() / w[use].sum()), 4) for k, v in (("mean_chance", chance["shaking"]), ("observed", outcome))}}
+    return out
+
+
+def evaluate(d, horizon, level, unknown_as_no=False):
+    known = (d["outcome"][level] >= 0) | unknown_as_no
     window = np.unique(d["window"][known], return_inverse=True)[1]
     label, year, outcome = window_labels(d)[known], d["year"][known], d["outcome"][level][known] == 1
     chance = rolling(horizon, window, d["anchor"][known], outcome, d["features"][known],
@@ -275,6 +294,7 @@ def evaluate(d, horizon, level):
                   "better_in_both_halves": all(best[k] > 0 for k in HALVES),
                   "calibrated_in_both_halves": all(CALIBRATION[0] <= ratio[k] <= CALIBRATION[1] for k in HALVES)}
         entry["pass"] = {**checks, "all": all(checks.values())}
+    entry["follow_up"] = follow_up(value, chance, outcome, window, group, weight)
     return entry
 
 
@@ -289,6 +309,8 @@ def show(report):
         for band in entry["models"]["shaking"]["bands"]:
             print("   ", band)
         print("  pass:", entry.get("pass", "not tested"))
+        for check, v in entry["follow_up"].items():
+            print(f"  after the test, {check}: {v}")
 
 
 def count(data):
@@ -309,12 +331,13 @@ def main():
     parser.add_argument("--records", type=Path, required=True)
     parser.add_argument("--stores", type=Path, nargs="+", required=True)
     parser.add_argument("--fits", type=Path, nargs="+", required=True)
+    parser.add_argument("--unknown-as-no", action="store_true", help="count stations without a record as below the level")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     data = build(args.events, args.records, args.stores, args.fits)
     count(data)
     if args.command == "score":
-        report = {f"{h}d PGA >= {level:g} cm/s2": evaluate(d, h, level) for h, d in data.items() for level in LEVELS}
+        report = {f"{h}d PGA >= {level:g} cm/s2": evaluate(d, h, level, args.unknown_as_no) for h, d in data.items() for level in LEVELS}
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         show(report)

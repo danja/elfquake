@@ -683,6 +683,8 @@ onward are the detailed findings record.
 
 149. **Deep earthquakes trigger nothing, but telling ETAS so is not worth adopting, 2026-12-31.** [Earthquake Depth in ETAS](etas-depth.md). After 56 isolated M4+ events at 150 km or deeper, nearby activity did not rise. Data before 2009 prefer no triggering from 70 km down, by 44.7 nats. Over 2009 to 2026 the daily M2.5+ gain is +0.0036 nats per event (0.0023 to 0.0052), in 17 of 18 years. Weekly M4+ gains +0.012. The 1-day chance of another M4+ loses 0.0060 per window, which fails the pass mark fixed first. Half of that loss is one coincidence in 2015. **Decision.** No live change. Treat depth as a candidate if the live model is refitted.
 
+150. **The chance of light shaking at a place after an M4+ passes its test, 2026-12-31.** [The Chance of Shaking at a Place](shaking-chance.md). The ETAS rate map and the ITA18 formula give the chance that another M4+ brings 10 cm/s² or more to a station within 50 km in 7 days. Method and pass mark were committed first. Over 259 windows from 2009 to 2025 the gain over a baseline that knows distance, ground and recent activity is +0.041 per window (0.018 to 0.061), and +0.021 when each sequence counts once. Chances above 60% were met 81% of the time and those below 2% 1.1%. Chances from 5% to 20% are too high. Only 8 sequences reached the level, and the start of a sequence and stronger shaking are not proven. **Decision.** Prepare a live version for light shaking only.
+
 ## Standing practice by area
 
 Longer-running rules rather than immediate actions. These accumulated alongside

@@ -42,9 +42,10 @@ to support them. About two M5+ a year are expected, in clusters.
 *Closed:* [depth](etas-depth.md) (finding 149). Deep earthquakes trigger nothing, but the
 gain is small. Include it only if the live model is refitted for a new series.
 
-*Candidate:* shaking instead of magnitude. Turn the ETAS forecast into the chance of
-felt or damaging shaking at a place, with a published ground-motion model, and test it
-on past shaking records. Check the size and terms of the records first.
+*Passed:* the [chance of light shaking at a place](shaking-chance.md) in the 7 days after
+an M4+ (finding 150). *Next:* freeze it and add it to the live M4+ series for a list of
+towns. Scoring must wait for shaking records, so first find a source that is updated
+within weeks. Do not issue a chance of strong shaking, which is not tested.
 
 *Not now:* our own waveform processing. Dense catalogs did no better than INGV's small
 events. The connection is slow, so agree any download over a few hundred megabytes
