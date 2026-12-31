@@ -36,6 +36,11 @@ A. The weekly chance is useful at all if `shaking` over both `history` and `rece
 B. It is useful in quiet weeks if, on those alone, `shaking` over `history` has an interval
    above zero, over `recent` is not below zero, and 4 holds.
 Chances for quiet periods will be issued only if B passes.
+
+Outcome: both passed. `follow_up` was added afterwards and is not part of the test. `history`
+turned out weaker than `rate` in quiet weeks, because both learn their level from years with
+large sequences. The checks add `steady`, the ETAS background alone, and let every control
+learn from earlier weeks of the same kind, so each knows that a week is quiet.
 """
 
 from __future__ import annotations
@@ -188,7 +193,7 @@ def inputs(year, events, records_path, stores):
     before = (lt < data["anchor"][weeks[0]]) & (grid.index(large[2], large[3]) >= 0)
     long_term = fine.cell_reach @ ((1 - EVEN) * smooth(grid, large[2][before], large[3][before], SMOOTH_KM) + EVEN / grid.active.sum())
     code, times = own_history(records_path, stations, origin)
-    out, error = [], []
+    out, extra, error = [], [], []
     for i in weeks:
         anchor = data["anchor"][i]
         scale = (SHRINKAGE + data["week_observed"][i]) / (SHRINKAGE + data["missing_week"][i])
@@ -200,22 +205,26 @@ def inputs(year, events, records_path, stores):
         common = (count.sum() + 0.5) / (weeks_seen.sum() + 1)
         own = np.log((count + OWN_WEEKS * common) / (weeks_seen + OWN_WEEKS))
         recent_large = (lt < anchor) & (lt >= anchor - QUIET_DAYS)
-        quiet = ~(np.hypot(stations.x[sites][:, None] - large[2][recent_large],
-                           stations.y[sites][:, None] - large[3][recent_large]) <= NEAR_KM).any(axis=1)
+        nearest = np.min(np.hypot(stations.x[sites][:, None] - large[2][recent_large],
+                                  stations.y[sites][:, None] - large[3][recent_large]), axis=1, initial=np.inf)
+        quiet = nearest > NEAR_KM
         on = (stations.start[sites] < anchor) & (stations.end[sites] >= anchor + WEEK)
         result = outcomes(sites[on], stations, large, anchor, anchor + WEEK, LEVEL)
         out.append(np.c_[np.full(on.sum(), anchor), np.full(on.sum(), year), sites[on], result, quiet[on], mean[on],
                          own[on], np.log(np.maximum(long_term[on], 1e-12)), np.log(stations.vs30[sites][on]),
                          recent_features(stations, sites[on], catalog, anchor)])
+        extra.append(np.c_[fine.cell_reach @ data["missing_background"][i], nearest][on])
     a, b = np.array(error).T
-    return np.concatenate(out), float(np.max(np.abs(a / b - 1)))
+    return np.concatenate(out), np.concatenate(extra), float(np.max(np.abs(a / b - 1)))
 
 
 def load_inputs(paths):
-    rows = np.concatenate([np.load(p)["rows"] for p in paths])
-    rows = rows[np.lexsort((rows[:, 2], rows[:, 0]))]
+    rows, extra = (np.concatenate([np.load(p)[k] for p in paths]) for k in ("rows", "extra"))
+    order = np.lexsort((rows[:, 2], rows[:, 0]))
+    rows, extra = rows[order], extra[order]
     return {"anchor": rows[:, 0], "year": rows[:, 1].astype(int), "site": rows[:, 2].astype(int), "outcome": rows[:, 3].astype(int),
-            "quiet": rows[:, 4] == 1, "mean": rows[:, 5], "features": rows[:, 6:]}
+            "quiet": rows[:, 4] == 1, "mean": rows[:, 5], "features": rows[:, 6:],
+            "steady": extra[:, 0], "nearest": extra[:, 1]}
 
 
 def linear(fit, features):
@@ -259,9 +268,13 @@ def ratio_interval(change, yes, block, seed=11, draws=4000):
     return [round(float(v), 4) for v in np.percentile(g[pick].sum(axis=1) / np.maximum(n[pick].sum(axis=1), 1), [2.5, 97.5])]
 
 
+def half_year(year, anchor):
+    return 2 * year + ((anchor - days_since(START, ["2009-01-01T00:00:00Z"])[0]) % 365.25 >= 182.6)
+
+
 def compare(d, chance, use):
     y, year, week = d["outcome"][use] == 1, d["year"][use], d["anchor"][use]
-    block = 2 * year + ((week - days_since(START, ["2009-01-01T00:00:00Z"])[0]) % 365.25 >= 182.6)
+    block = half_year(year, week)
     p = {m: np.clip(v[use], FLOOR, 1 - FLOOR) for m, v in chance.items()}
     value = {m: np.where(y, np.log(v), np.log1p(-v)) for m, v in p.items()}
     halves = {k: (year >= a) & (year <= b) for k, (a, b) in HALVES.items()}
@@ -303,6 +316,52 @@ def score(d):
     return report
 
 
+def controls(d, use):
+    """Simple forecasts for the rows `use`, learned only from earlier rows of the same kind."""
+    y, year = d["outcome"] == 1, d["year"]
+    out = {m: np.full(len(y), np.nan) for m in ("rate", "history", "recent", "steady")}
+    for k in range(FIRST_SCORED, year.max() + 1):
+        past, here = use & (year < k), use & (year == k)
+        out["rate"][here] = (y[past].sum() + 0.5) / (past.sum() + 1)
+        for name, columns in (("history", HISTORY), ("recent", slice(None))):
+            out[name][here] = linear(fit_logistic(d["features"][past][:, columns], y[past].astype(float)), d["features"][here][:, columns])
+        out["steady"][here] = np.tensordot(multiplier_weight(d["steady"][past], y[past]), grid_chance(d["steady"][here]), axes=2)
+    return out
+
+
+def follow_up(d):
+    """Checks chosen after scoring. Is the gain more than knowing places, or than knowing that a week is quiet?"""
+    out = {}
+    known = d["outcome"] >= 0
+    for treatment, e in (("known", {k: v[known] for k, v in d.items()}), ("unknown_as_no", {**d, "outcome": np.maximum(d["outcome"], 0)})):
+        y, year = e["outcome"] == 1, e["year"]
+        block = half_year(year, e["anchor"])
+        shaking, out[treatment] = rolling(e)["shaking"], {}
+        for name, kind in (("all", np.ones(len(y), bool)), ("quiet", e["quiet"]), ("no M4+ within 100 km", e["nearest"] > 100),
+                           ("no M4+ within 200 km", e["nearest"] > 200)):
+            use = kind & (year >= FIRST_SCORED)
+            chance = {m: np.clip(v[use], FLOOR, 1 - FLOOR) for m, v in {**controls(e, kind), "shaking": shaking}.items()}
+            yes, when, blocks = y[use], year[use], block[use]
+            labels, counts = np.unique(blocks[yes], return_counts=True)
+            rest = ~np.isin(blocks, labels[np.argsort(-counts, kind="stable")[:3]])
+            value = {m: np.where(yes, np.log(v), np.log1p(-v)) for m, v in chance.items()}
+            entry = {"station_weeks": len(yes), "yes": int(yes.sum()), "weeks_with_yes": len(np.unique(e["anchor"][use][yes])),
+                     "half_years_with_yes": len(labels),
+                     "chance_percentiles_50_90_99_100": [float(f"{v:.3g}") for v in np.percentile(chance["shaking"], [50, 90, 99, 100])],
+                     "expected_over_observed": {m: {k: round(float(v[u].sum() / yes[u].sum()), 3) for k, (a, b) in HALVES.items()
+                                                    if (u := (when >= a) & (when <= b)).any()} for m, v in chance.items()},
+                     "caught_in_top_1_percent": {m: round(float(yes[np.argsort(-v, kind="stable")[:len(yes) // 100]].sum() / yes.sum()), 3)
+                                                 for m, v in chance.items()}, "gain_over": {}}
+            for m in value:
+                change = value["shaking"] - value[m]
+                per = lambda u: round(float(change[u].sum() / max(yes[u].sum(), 1)), 4)
+                if m != "shaking":
+                    entry["gain_over"][m] = {"mean": per(slice(None)), "interval": ratio_interval(change, yes, blocks),
+                                             **{k: per((when >= a) & (when <= b)) for k, (a, b) in HALVES.items()}, "without_three_half_years": per(rest)}
+            out[treatment][name] = entry
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=("inputs", "count", "score"))
@@ -315,9 +374,9 @@ def main():
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     if args.command == "inputs":
-        rows, error = inputs(args.year, args.events, args.records, args.stores)
+        rows, extra, error = inputs(args.year, args.events, args.records, args.stores)
         args.out_dir.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(args.out_dir / f"y{args.year}.npz", rows=rows, map_error=error)
+        np.savez_compressed(args.out_dir / f"y{args.year}.npz", rows=rows, extra=extra, map_error=error)
         print(f"{args.year}: {len(rows)} station-weeks, largest gap between the map and the tested ETAS totals {error:.4f}")
         return
     d = load_inputs(args.inputs)
@@ -327,11 +386,18 @@ def main():
             print(f"{name}: station-weeks {use.sum()}, unknown {(d['outcome'][use] < 0).sum()}, yes {y[use].sum()} in {len(np.unique(d['anchor'][y & use]))} weeks")
         return
     report = score(d)
+    report["follow_up"] = follow_up(d)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     for name, entry in report.items():
         print(name)
         for k, v in entry.items():
+            if name == "follow_up":
+                for part, checks in v.items():
+                    print("   ", k, part)
+                    for check, result in checks.items():
+                        print("       ", check, json.dumps(result))
+                continue
             print("   ", k, json.dumps(v) if k != "bands" else "")
             for m, bands in (v.items() if k == "bands" else ()):
                 for band in bands:

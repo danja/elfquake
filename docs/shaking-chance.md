@@ -27,6 +27,9 @@ acceleration of 10 cm/s², about 1% of gravity, from another M4+ earthquake.
 Chances between 5% and 20% are too high. Shares count each window once, however many
 stations it has.
 
+[A Weekly Chance of Shaking Everywhere](weekly-shaking.md) tests the same method in every
+week, not only after an M4+.
+
 ## Method
 
 Every M4+ in a scored cell opens a window 3 hours later, as in the earlier test. The

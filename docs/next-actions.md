@@ -58,9 +58,11 @@ small events, the first hours, old earthquakes, faults and a longer catalog have
 been tried. None gives a gain for M4+ that is worth adopting, so stop tuning the catalog
 model.
 
-*Candidate:* use what works where people live. The chance of light shaking is issued only
-after an M4+. Test the same chance for every week and station, against each station's own
-past rate and recent activity.
+*Candidate:* issue the [weekly chance of shaking](weekly-shaking.md) live, for the same
+stations and towns, with frozen settings (finding 154). It works across all weeks. In quiet
+periods the evidence is weak and rests on seen years, so mark those chances as unproven and
+let the live series decide. Shaking reached a station in about 6 weeks a year, so expect
+years, not months, before the quiet weeks can be judged.
 
 *Not now:* our own waveform processing. Dense catalogs did no better than INGV's small
 events. The connection is slow, so agree any download over a few hundred megabytes

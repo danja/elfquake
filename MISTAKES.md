@@ -2,6 +2,15 @@
 
 Log of what went wrong, why, and what prevents a repeat. Newest first.
 
+## 2026-12-31: Controls that did not know what the model knew
+
+The weekly shaking test asked for a gain in quiet weeks over two simple forecasts. Both had
+learned their level from all weeks, large sequences included, so on quiet weeks they expected
+too much shaking and were easy to beat. The mark passed, and most of the gain was this
+difference. It was seen because expected over observed was about 2.5 times too high for the
+control. When a test looks at one kind of week, let every control learn from earlier weeks of
+that kind, and compare expected with observed for the controls as well as the model.
+
 ## 2026-12-31: An error page was saved as a catalog
 
 The first pull of the historical catalog used the layer name from the service's own
