@@ -58,11 +58,14 @@ small events, the first hours, old earthquakes, faults and a longer catalog have
 been tried. None gives a gain for M4+ that is worth adopting, so stop tuning the catalog
 model.
 
-*Candidate:* issue the [weekly chance of shaking](weekly-shaking.md) live, for the same
-stations and towns, with frozen settings (finding 154). It works across all weeks. In quiet
-periods the evidence is weak and rests on seen years, so mark those chances as unproven and
-let the live series decide. Shaking reached a station in about 6 weeks a year, so expect
-years, not months, before the quiet weeks can be judged.
+The [weekly chance of light shaking](weekly-shaking.md#live-series) at stations and towns
+starts with the week of 2027-01-04 (findings 154 and 155). Chances of quiet places are marked
+as unproven. Expect years, not months, before they can be judged.
+
+*Candidate:* a yearly look-back at how much earlier warning these chances would have given
+people. For each past week with shaking, what was the chance at that town, and how often was
+the same chance given without shaking? It needs no new data and shows what level is worth
+acting on.
 
 *Not now:* our own waveform processing. Dense catalogs did no better than INGV's small
 events. The connection is slow, so agree any download over a few hundred megabytes
@@ -103,6 +106,8 @@ merge, push or publish it until the data provider agrees to publication
   ([rules](etas-sequences.md#prospective-series)). Check that
   `data/derived/reports/etas_live/summary.json` advances each day. Forecasts are
   local files with no off-machine copy or public timestamp yet.
+  On Sundays it also issues the weekly shaking chance. Check that
+  `data/derived/reports/etas_live/shaking/summary.json` gains a week.
 * **After-shock check**, every 30 minutes, after an M5+ ([rules](etas-after-shock.md))
   and an M4+ ([rules](etas-shock-chance.md#live-series)), with
   [shaking](shaking-chance.md#live-series). Quiet runs

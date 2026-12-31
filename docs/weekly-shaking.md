@@ -109,8 +109,55 @@ new: the ETAS background alone, which knows places but no recent events.
 * The gain was positive in 33 of the 80 quiet weeks in which shaking occurred.
 * Counting stations without a record as "not reached" changes no conclusion.
 
+## Correction for deep earthquakes
+
+Some places have many earthquakes too deep to shake the surface, mostly under the southern
+Tyrrhenian Sea. The tested model counted them. Where over half of the earthquakes are deeper
+than 30 km it expected 77 station-weeks with the level reached, and 28 occurred.
+
+The correction multiplies the rate in each cell by the share of earlier earthquakes above
+30 km there. The rule for using it was committed before it was scored (`9258b19`), but the
+flaw was found after the main test.
+
+| Gain of the correction | All years | 2010 to 2016 | 2017 to 2025 |
+| --- | ---: | ---: | ---: |
+| All weeks | +0.036 (-0.003 to 0.074) | +0.041 | +0.026 |
+| Quiet weeks | +0.080 (0.042 to 0.106) | +0.092 | +0.064 |
+| Where over half are deep | +0.970 (0.440 to 3.249) | +0.555 | +1.613 |
+
+It now expects 41 where over half are deep. That is still too high, but closer. The results
+above are for the model without it.
+
+## Live series
+
+The first week is 4 to 10 January 2027. Each Monday's 7-day
+[ETAS forecast](etas-sequences.md#prospective-series) gets a shaking companion, issued the
+day before from the same catalog pull. Code: `src/elfquake/models/weekly_shaking_live.py`.
+
+* **What it gives:** the chance of 10 cm/s² or more from an M4+ in the week, for 1,050
+  stations with a record since 2022 and 6,655 towns of 1,000 people or more. These are the
+  places inside the scored area.
+* **Marked quiet or not.** Chances of quiet places are unproven. They are issued so that
+  they can be tested.
+* **Frozen settings**, learned from all 533,382 station-weeks of 2009 to 2025, with the
+  correction for deep earthquakes. In a replay of 5 past weeks the chances were within 0.0011
+  of the tested code.
+* **Fairer rivals:** `history` and `recent` are fitted apart for quiet and other weeks.
+* **Scoring:** once, 30 days after the week closes, at stations only, with records from the
+  [ESM web service](https://esm-db.eu/esmws/shakemap/1/) and the same 2% rule.
+* **Reading it:** draw no conclusion before 15 weeks with shaking are scored, or 30 for quiet
+  places. At the past rate that is about 2.5 and 6 years. Then compare the gains and expected
+  with observed.
+* A week is missed if the computer is off or the user is logged out that Sunday. It is not
+  filled in later.
+
+Files are under `data/derived/reports/etas_live/shaking/`. They are local research records
+and are not published.
+
 ## Limits
 
+* **Volcanic areas.** The ITA18 formula leaves them out, so chances near Campi Flegrei, Etna
+  and Vesuvius are less certain than elsewhere.
 * **Quiet-period chances are small.** 99% are below 0.9%. They do not say that a main shock
   is coming, and most shaking in quiet areas came when the chance was near its usual level.
 * **High chances rest on few sequences.** Those above 30% come from 2 half-years.
@@ -133,3 +180,15 @@ for year in $(seq 2009 2025); do
 done
 .venv/bin/python -m elfquake.models.weekly_shaking score --inputs $out/y*.npz --out $out/2026-12-31.json
 ```
+
+The live settings are frozen with the same inputs:
+
+```sh
+.venv/bin/python -m elfquake.models.weekly_shaking_live freeze \
+  --model data/derived/models/etas_live/2026-12-30.json --inputs $out/y*.npz \
+  --events data/derived/ingv/long/events_m2_1985_2026.csv \
+  --records data/derived/ingv/strong_motion/records.csv --towns data/raw/geonames/IT.zip \
+  --out data/derived/models/weekly_shaking/2026-12-31.json
+```
+
+Sources and credits are those of the [M4+ test](shaking-chance.md#data).

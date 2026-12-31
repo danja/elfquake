@@ -82,6 +82,9 @@ observed between 0.75 and 1.33 in both.
   M4+ without a usable record is left out if the formula gives it more than a 2% chance
   of the level. Stations need records before and after the window, which uses later
   knowledge to choose places, not to forecast.
+* **Deep earthquakes are counted as shallow.** Chances are too high where most are deep, as
+  around the Aeolian Islands. This was found in the [weekly test](weekly-shaking.md#correction-for-deep-earthquakes).
+  The live series here keeps its frozen settings, so read its chances there with care.
 * **Only M4+ counts.** Shaking from smaller earthquakes is mostly not in the table.
 * The ITA18 formula was fitted on records to 2018, including the large sequences of the
   first half. It covers earthquakes shallower than 30 km and leaves out volcanic areas.
