@@ -126,6 +126,9 @@ before that. A year without a large sequence says little about `etas` over `acti
 Files are under `data/derived/reports/etas_shock_chance_live/`: `forecasts/`, `scores/`
 and `summary.json`. The folder appears with the first M4+.
 
+Each 7-day forecast also gets a
+[chance of light shaking](shaking-chance.md#live-series) at stations and towns nearby.
+
 ## Reproduce
 
 ```sh

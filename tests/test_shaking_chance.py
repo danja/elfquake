@@ -31,6 +31,14 @@ class ShakingChanceTests(unittest.TestCase):
         self.assertEqual(shaking.outcomes(np.arange(4), sites, large, 0, 7, 10.0).tolist(), [1, 0, -1, 0])
         self.assertEqual(shaking.outcomes(np.arange(4), sites, large, 6, 13, 10.0).tolist(), [0, 0, 0, 0])
 
+    def test_an_opening_earthquake_missing_from_the_catalog_still_counts(self):
+        square = np.zeros((1, 1)), np.zeros((1, 1)), np.array([[0.5]])
+        site, opener = (np.array([5.0]), np.array([0.0]), np.array([600.0])), (0.0, 0.0, 4.4)
+        with_it = tuple(np.array([v]) for v in (9.0, 0.0, 0.0, 4.4))
+        a, b = (shaking.site_inputs(*site, opener, c, 9.1, square, 0.03, (10.0,)) for c in (with_it, tuple(np.array([]) for _ in range(4))))
+        np.testing.assert_allclose(a[0], b[0])
+        self.assertEqual(a[1][10.0], b[1][10.0])
+
     def test_sites_need_records_on_both_sides_of_the_window(self):
         sites = stations([0, 0, 0, 80])
         sites.start[1], sites.end[2] = 5.0, 12.0

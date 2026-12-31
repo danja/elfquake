@@ -163,6 +163,31 @@ def rate_map(p, curve, catalog, grid, data, i, x0, y0, horizon):
     return gx, gy, (spread + background) * data["missing_cascade"][i], ahead
 
 
+def site_inputs(px, py, vs30, opener, catalog, anchor, rate_grid, fraction, levels=LEVELS):
+    """(features, {level: expected exceedances}, `zone` rate) for places near an opening earthquake.
+
+    `opener` is (x, y, magnitude), `catalog` is (t, x, y, magnitude) and `rate_grid` comes from
+    `rate_map`. Features are the opening magnitude, log distance, log Vs30, largest nearby
+    magnitude, log number of nearby events and strongest implied shaking, all from the past.
+    """
+    (x0, y0, size), (t, x, y, magnitudes), (gx, gy, rate) = opener, catalog, rate_grid
+    distance = np.hypot(px - x0, py - y0)
+    week = np.flatnonzero((t >= anchor - WEEK) & (t < anchor) & (np.hypot(x - x0, y - y0) <= SITE_KM))
+    wx, wy, sizes = (v[week] for v in (x, y, magnitudes))
+    if not len(week):                        # a live pull may not hold the opening earthquake yet
+        wx, wy, sizes = (np.array([float(v)]) for v in opener)
+    zone = float(rate[np.hypot(gx - x0, gy - y0) <= SITE_KM].sum() * fraction)
+    used, gxu, gyu = rate[rate > 0], gx[rate > 0], gy[rate > 0]
+    features, means = [], {level: [] for level in levels}
+    for k in range(len(px)):
+        recent = median_log10_pga(sizes, np.hypot(wx - px[k], wy - py[k]), vs30[k])
+        features.append((size, np.log10(np.hypot(distance[k], 7)), np.log10(vs30[k]), sizes.max(), np.log(len(sizes)), recent.max()))
+        far = np.hypot(gxu - px[k], gyu - py[k])
+        for level in levels:
+            means[level].append(float(used @ np.interp(far, *reach_table(level, vs30[k], fraction))))
+    return np.array(features), {level: np.array(v) for level, v in means.items()}, zone
+
+
 def build(events, records_path, stores, fit_stores):
     """Every site and window: inputs, outcomes and the expected number of exceedances."""
     region, projection, grid, _ = geometry()
@@ -188,22 +213,16 @@ def build(events, records_path, stores, fit_stores):
             gx, gy, rate, ahead = rate_map(fit["missing"], fit["detection_curve"], (t, x, y, magnitudes), grid, data, i,
                                            x[opener], y[opener], horizon)
             error.append((ahead.sum(), data["missing_ahead"][i].sum()))
-            distance = np.hypot(stations.x[sites] - x[opener], stations.y[sites] - y[opener])
-            week = np.flatnonzero((t >= anchor - WEEK) & (t < anchor) & (np.hypot(x - x[opener], y - y[opener]) <= SITE_KM))
-            zone = float(rate[np.hypot(gx - x[opener], gy - y[opener]) <= SITE_KM].sum() * data["fraction"][i])
-            used, gxu, gyu = rate[rate > 0], gx[rate > 0], gy[rate > 0]
+            features, means, zone = site_inputs(stations.x[sites], stations.y[sites], stations.vs30[sites], (x[opener], y[opener], magnitudes[opener]),
+                                                (t, x, y, magnitudes), anchor, (gx, gy, rate), data["fraction"][i])
             for k, s in enumerate(sites):
-                recent = median_log10_pga(magnitudes[week], np.hypot(x[week] - stations.x[s], y[week] - stations.y[s]), stations.vs30[s])
-                far = np.hypot(gxu - stations.x[s], gyu - stations.y[s])
-                mean = [float(used @ np.interp(far, *reach_table(level, stations.vs30[s], data["fraction"][i]))) for level in LEVELS]
-                rows.append((i, anchor, x[opener], y[opener], s, magnitudes[opener], np.log10(np.hypot(distance[k], 7)),
-                             magnitudes[week].max(), np.log(len(week)), recent.max(), np.log10(stations.vs30[s]), *mean, zone, data["year"][i]))
+                rows.append((i, anchor, x[opener], y[opener], s, *features[k], *(means[level][k] for level in LEVELS), zone, data["year"][i]))
         rows = np.array(rows)
         window = rows[:, 0].astype(int)
         result = {level: np.concatenate([outcomes(rows[window == i, 4].astype(int), stations, large, a, a + horizon, level)
                                          for i, a in zip(*np.unique(rows[:, [0, 1]], axis=0).T)]) for level in LEVELS}
         out[horizon] = {"window": window, "anchor": rows[:, 1], "x": rows[:, 2], "y": rows[:, 3], "site": rows[:, 4].astype(int),
-                        "features": rows[:, [5, 6, 10, 7, 8, 9]], "zone": rows[:, 13], "year": rows[:, 14].astype(int), "mean": dict(zip(LEVELS, rows[:, 11:13].T)), "outcome": result,
+                        "features": rows[:, 5:11], "zone": rows[:, 13], "year": rows[:, 14].astype(int), "mean": dict(zip(LEVELS, rows[:, 11:13].T)), "outcome": result,
                         "map_error": float(np.max(np.abs(np.divide(*np.array(error).T) - 1)))}
     return out
 

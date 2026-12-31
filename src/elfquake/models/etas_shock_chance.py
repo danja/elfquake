@@ -130,12 +130,12 @@ def grid_chance(mean):
     return -np.expm1(-r * np.log1p(MULTIPLIERS[:, None, None] * np.asarray(mean) / r))
 
 
-def grid_weight(mean, outcome):
+def grid_weight(mean, outcome, weight=1.0):
     """Weight of each (multiplier, shape) given earlier outcomes."""
     p = np.clip(grid_chance(mean), 1e-12, 1 - 1e-12)
-    value = np.where(outcome, np.log(p), np.log1p(-p)).sum(axis=2)
-    weight = np.exp(value - value.max())
-    return weight / weight.sum()
+    value = (np.where(outcome, np.log(p), np.log1p(-p)) * weight).sum(axis=2)
+    share = np.exp(value - value.max())
+    return share / share.sum()
 
 
 def averaged_chance(mean, outcome, new):

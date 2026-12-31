@@ -42,10 +42,10 @@ to support them. About two M5+ a year are expected, in clusters.
 *Closed:* [depth](etas-depth.md) (finding 149). Deep earthquakes trigger nothing, but the
 gain is small. Include it only if the live model is refitted for a new series.
 
-*Passed:* the [chance of light shaking at a place](shaking-chance.md) in the 7 days after
-an M4+ (finding 150). *Next:* freeze it and add it to the live M4+ series for a list of
-towns. Scoring must wait for shaking records, so first find a source that is updated
-within weeks. Do not issue a chance of strong shaking, which is not tested.
+The [chance of light shaking](shaking-chance.md#live-series) at stations and towns is
+issued with each M4+ forecast (finding 150). Do not issue a chance of strong shaking,
+which is not tested. *Candidate:* the start of a sequence, where ETAS does no better than
+recent activity. That is when a forecast is most wanted.
 
 *Not now:* our own waveform processing. Dense catalogs did no better than INGV's small
 events. The connection is slow, so agree any download over a few hundred megabytes
@@ -87,7 +87,8 @@ merge, push or publish it until the data provider agrees to publication
   `data/derived/reports/etas_live/summary.json` advances each day. Forecasts are
   local files with no off-machine copy or public timestamp yet.
 * **After-shock check**, every 30 minutes, after an M5+ ([rules](etas-after-shock.md))
-  and an M4+ ([rules](etas-shock-chance.md#live-series)). Quiet runs
+  and an M4+ ([rules](etas-shock-chance.md#live-series)), with
+  [shaking](shaking-chance.md#live-series). Quiet runs
   leave no files. Check it with `systemctl --user list-timers`.
 * **Weekly evaluation**, Mondays. Read the series in
   `data/derived/reports/weekly/summary.tsv`, not one line. The

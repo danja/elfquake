@@ -85,8 +85,35 @@ observed between 0.75 and 1.33 in both.
   Distances are to the epicentre, which is too far for the largest earthquakes.
 * The earthquake catalog is a later revision.
 
+## Live series
+
+From 2026-12-31 each live [M4+ forecast](etas-shock-chance.md#live-series) gets a shaking
+companion, from the same catalog pull and before its 7-day window opens. Code:
+`src/elfquake/models/shaking_live.py`.
+
+* **What it gives:** the chance of 10 cm/s² or more from another M4+, for places within
+  50 km. The list has 1,244 stations with a record since 2022 and 6,657 towns of 1,000
+  people or more. Towns use one ground stiffness (Vs30 600 m/s), as stations without a
+  measured value did in the test.
+* **Frozen settings:** learned from all 299 windows of 2009 to 2025. A replay of 7 windows
+  of 2024 and 2025 gave chances within 0.002 of the tested code with the same settings.
+* **Scoring:** once, 30 days after the window closes, at stations only. Records come from
+  the [ESM web service](https://esm-db.eu/esmws/shakemap/1/), which held 42 stations for an
+  M4.0 of 8 days before. Its geometric mean of two horizontal components agrees with the
+  tested table within 0.01 in log10 units on average, for three events of 2024 to 2025. Stations
+  without a record are left out by the same 2% rule.
+* **Reading it:** draw no conclusion before 30 windows from 15 sequences are scored, 5 of
+  them with the level reached. Then compare the mean log score of `shaking` and `activity`.
+* Chances from 5% to 20% ran too high in the test. They are issued unchanged.
+
+Files are under `data/derived/reports/etas_shock_chance_live/shaking/`. They are local
+research records and are not published.
+
 ## Data
 
+* ESM service, for live scoring: Mascandola et al. (2026), INGV,
+  <https://doi.org/10.13127/esm.3>, CC BY 4.0.
+* Towns: [GeoNames](https://www.geonames.org/), CC BY 4.0.
 * ESM25: Cianetti et al. (2026), INGV, <https://doi.org/10.13127/ai/esm25>, CC BY 4.0.
   Only the measurements table is used, reduced to 26,557 station records in the Italian box.
 * ITA18 table: Lanzano et al. (2022), INGV, <https://doi.org/10.13127/ita18/sa_flatfile>,
@@ -109,3 +136,6 @@ records=data/derived/ingv/strong_motion/records.csv
   --fits data/derived/reports/etas_sequences/[abcd].npz \
   --out data/derived/reports/shaking_chance/2026-12-31.json
 ```
+
+The live settings are frozen with `scripts/fetch-geonames-italy.sh` and then
+`elfquake.models.shaking_live freeze`, which takes the same inputs and `--towns`.
