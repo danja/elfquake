@@ -151,11 +151,16 @@ def components(model, grid, catalog, anchors, horizon, missing=None):
     return background, ahead, week
 
 
-def run(events_csv, first_year, last_year, data_end, device="auto", start=None, *, since=START, sets=SETS, choose=None):
+def run(events_csv, first_year, last_year, data_end, device="auto", start=None, *, since=START, sets=SETS, choose=None,
+        variant=None):
     """`start` maps model name to starting parameters, to skip the slow global search.
 
     `since` is the first catalog day. `choose(t, magnitudes, cells)` picks the events that
     open the shock windows; the default is every M5+ in the scored cells.
+
+    `variant` is (name, adjust), where `adjust(year, magnitudes, missing)` returns another
+    `missing` pair and the magnitudes for the cascade factor given alpha. Only that model
+    is then fitted, starting from `start[year]`.
     """
     polygons = italy_polygons()
     region = grids(polygons)[1]
@@ -184,10 +189,16 @@ def run(events_csv, first_year, last_year, data_end, device="auto", start=None, 
         gaps = [g for g in blackouts(t, mag, curve) if g[0] < begin]
         settings = dict(times=t, latitudes=lat, longitudes=lon, magnitudes=mag, m0=M0, fit_start=BURN_IN_DAYS,
                         fit_end=begin, projection=projection, device=device)
-        models = {"base": (fit_etas_sparse(**settings, start=start.get("base")), None),
-                  "missing": (fit_etas_sparse(**settings, start=start.get("missing"), missing=missing,
-                                              excluded=gaps), missing)}
-        start = {k: m.params for k, (m, _) in models.items()}
+        effective = None
+        if variant:
+            adjusted, effective = variant[1](year, mag, missing)
+            models = {variant[0]: (fit_etas_sparse(**settings, start=start.get(year), missing=adjusted, excluded=gaps),
+                                   adjusted)}
+        else:
+            models = {"base": (fit_etas_sparse(**settings, start=start.get("base")), None),
+                      "missing": (fit_etas_sparse(**settings, start=start.get("missing"), missing=missing,
+                                                  excluded=gaps), missing)}
+            start = {k: m.params for k, (m, _) in models.items()}
         fitted = (t >= BURN_IN_DAYS) & (t < begin)
         fraction, b = large_fraction(mag[fitted])
         smooth = fitted.sum() / (begin - BURN_IN_DAYS) * grid.density_mass(x[fitted], y[fitted], np.ones(fitted.sum()))
@@ -217,7 +228,8 @@ def run(events_csv, first_year, last_year, data_end, device="auto", start=None, 
                 data[f"{key}_background"] = np.tile(background * horizon, (len(anchors), 1))
                 data[f"{key}_ahead"] = ahead
                 data[f"{key}_week"] = (past + WEEK * background) @ touching
-                data[f"{key}_cascade"] = np.full(len(anchors), cascade_factor(model.params, model.magnitudes, M0, horizon))
+                data[f"{key}_cascade"] = np.full(len(anchors), cascade_factor(
+                    model.params, effective(model.params["alpha"])[t < begin] if effective else model.magnitudes, M0, horizon))
             for k, v in data.items():
                 kept[name].setdefault(k, []).append(v)
         print(year, fits[str(year)], flush=True)
