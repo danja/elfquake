@@ -39,7 +39,22 @@ PYTHONPATH=src .venv/bin/python -m elfquake.forecast_ledger verify
 ```
 
 A forecast is `proven` if a valid signed time is earlier than the start of its window. The proof shows
-when a forecast existed. It shows that none were hidden only if the list is also public.
+when a forecast existed.
+
+The list and the signed times are public in
+[`forecast-ledger/`](https://github.com/danja/elfquake/tree/main/forecast-ledger), so a missing or hidden
+forecast can be noticed. The copy is updated at each push. The forecasts themselves are not published. Their
+SHA-256 lets anyone check one that is shown later. The number in a stamp's name is how many lines
+it covers. To check one:
+
+```sh
+head -n 9 forecast-ledger/ledger.txt > part.txt
+openssl ts -verify -data part.txt -in forecast-ledger/stamps/000009.tsr -CAfile src/elfquake/freetsa-root.pem
+openssl ts -reply -in forecast-ledger/stamps/000009.tsr -text | grep 'Time stamp'
+```
+
+Forecasts issued before 2026-12-31 19:12 UTC are listed, but only the ones for 2027-01-01 were still
+open to proof.
 
 ## 19-cell daily series
 

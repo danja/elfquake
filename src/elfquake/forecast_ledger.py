@@ -3,6 +3,7 @@
     python -m elfquake.forecast_ledger add       # list new forecast files, local only
     python -m elfquake.forecast_ledger stamp     # the same, then get one signed time from FreeTSA
     python -m elfquake.forecast_ledger verify    # check files, order and signed times
+    python -m elfquake.forecast_ledger publish   # copy the list and signed times to forecast-ledger/ for the next push
 
 The ledger has one line per forecast: SHA-256, path. Lines are only ever added. A stamp is an RFC 3161
 token over all lines so far, so it dates every forecast in them, and no line can be changed, removed
@@ -22,6 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 REPORTS = Path("data/derived/reports")
+PUBLIC = Path("forecast-ledger")
 SERIES = ("seismic_cycle", "etas_live/forecasts", "etas_live/small/forecasts", "etas_live/shaking/forecasts",
           "etas_after_shock/forecasts", "etas_shock_chance_live/forecasts", "etas_shock_chance_live/shaking/forecasts")
 SERVICE = "https://freetsa.org/tsr"
@@ -127,9 +129,25 @@ def verify(reports, home, certificate=ROOT_CERTIFICATE):
     return out
 
 
+def publish(home, public):
+    """Copy the ledger and stamps, only ever adding to what is public. Returns the number of lines."""
+    new, old = (home / "ledger.txt").read_bytes(), public / "ledger.txt"
+    if old.exists() and not new.startswith(old.read_bytes()):
+        raise RuntimeError("the public list is not the start of the local one")
+    tokens = sorted((home / "stamps").glob("*.tsr"))
+    (public / "stamps").mkdir(parents=True, exist_ok=True)
+    for token in tokens:
+        copy = public / "stamps" / token.name
+        if copy.exists() and copy.read_bytes() != token.read_bytes():
+            raise RuntimeError(f"the public stamp {token.name} differs from the local one")
+        copy.write_bytes(token.read_bytes())
+    old.write_bytes(new)
+    return new.count(b"\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("step", choices=("add", "stamp", "verify"))
+    parser.add_argument("step", choices=("add", "stamp", "verify", "publish"))
     parser.add_argument("--reports", type=Path, default=REPORTS)
     args = parser.parse_args()
     home = args.reports / "forecast_ledger"
@@ -137,6 +155,12 @@ def main():
         found = verify(args.reports, home)
         print(json.dumps({k: len(v) if k == "proven" else v for k, v in found.items()}, indent=1))
         raise SystemExit(bool(found["changed"] or found["missing"] or found["bad_stamps"]))
+    if args.step == "publish":
+        found = verify(args.reports, home)
+        if found["changed"] or found["missing"] or found["bad_stamps"]:
+            raise SystemExit("run `verify` first: the local list has a problem")
+        print("lines in the public list:", publish(home, PUBLIC))
+        return
     print("new forecasts listed:", add(args.reports, home))
     if args.step == "stamp":
         when = stamp(home)

@@ -82,3 +82,19 @@ def test_a_token_from_another_authority_is_refused(tmp_path, authority):
     with pytest.raises(RuntimeError):
         ledger.stamp(home, request=authority[1])
     assert not list((home / "stamps").glob("*"))
+
+
+def test_public_copy_only_grows(tmp_path, authority):
+    certificate, request = authority
+    home, public = tmp_path / "forecast_ledger", tmp_path / "public"
+    for number in (1, 2):
+        forecast(tmp_path, f"etas_live/forecasts/2999-01-0{number}_1d.json", f"2999-01-0{number}T00:00:00Z", order=number)
+        ledger.add(tmp_path, home)
+        ledger.stamp(home, certificate=certificate, request=request)
+        assert ledger.publish(home, public) == number
+    assert ledger.verify(tmp_path, public, certificate)["bad_stamps"] == []
+    before = (public / "ledger.txt").read_bytes()
+    (home / "ledger.txt").write_text("another list\n")
+    with pytest.raises(RuntimeError):
+        ledger.publish(home, public)
+    assert (public / "ledger.txt").read_bytes() == before
