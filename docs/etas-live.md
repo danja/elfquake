@@ -27,6 +27,20 @@ Two user timers run them. `elfquake-seismic-cycle.timer` runs daily at 14:00 UTC
 `elfquake-after-shock.timer` runs every 30 minutes. They run only while the user is logged in,
 unless lingering is enabled.
 
+## Proof of date
+
+Each forecast is listed with its SHA-256 in `data/derived/reports/forecast_ledger/ledger.txt`. The
+timers then get a signed time for the whole list from [FreeTSA](https://freetsa.org/freetsa.html), a free
+public time service (RFC 3161). A later change to a forecast or to the list breaks the proof. Only the
+SHA-256 of the list is sent, which does not reveal a forecast or a file name.
+
+```sh
+PYTHONPATH=src .venv/bin/python -m elfquake.forecast_ledger verify
+```
+
+A forecast is `proven` if a valid signed time is earlier than the start of its window. The proof shows
+when a forecast existed. It shows that none were hidden only if the list is also public.
+
 ## 19-cell daily series
 
 `scripts/seismic-cycle.sh` pulls M1.5+ events from 2026-06-29 to now, fits the first ETAS model

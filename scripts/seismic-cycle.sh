@@ -16,7 +16,10 @@ if [[ $# == 0 ]]; then
   "$python_bin" -m elfquake.models.seismic_cycle "$events" "$root" --daily
   # Separate series (finding 142). It runs last, so a failure here is reported
   # by the timer but cannot affect the 19-cell series above.
-  ./scripts/etas-live-cycle.sh
+  status=0
+  ./scripts/etas-live-cycle.sh || status=$?
+  "$python_bin" -m elfquake.forecast_ledger stamp || status=$?
+  exit "$status"
 else
   "$python_bin" -m elfquake.models.seismic_cycle "$events" "$root/$stamp.score.json" --score "$1"
 fi

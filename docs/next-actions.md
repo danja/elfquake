@@ -79,7 +79,8 @@ merge, push or publish it until the data provider agrees to publication
   `systemctl --user list-timers`. `data/derived/reports/etas_live/summary.json` must advance each
   day, and `etas_live/shaking/summary.json` must gain a week each Sunday. Compare ETAS with recent
   activity on paired days, and check count bias as well as deviance. Forecasts are local files
-  with no off-machine copy or public timestamp yet.
+  with a [signed date](etas-live.md#proof-of-date) but no off-machine copy yet. Run
+  `python -m elfquake.forecast_ledger verify` each week.
 * **Weekly evaluation**, Mondays. Read the series in
   `data/derived/reports/weekly/summary.tsv`, not one line. The
   baseline is ETAS from 2026-12-30, so start a new comparison there.

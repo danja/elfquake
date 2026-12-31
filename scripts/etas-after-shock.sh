@@ -9,4 +9,6 @@ status=0
   --model "${ETAS_LIVE_MODEL:-data/derived/models/etas_live/2026-12-30.json}" \
   --root "${ETAS_AFTER_SHOCK_ROOT:-data/derived/reports/etas_after_shock}" || status=$?
 ./scripts/etas-shock-chance.sh || status=$?
+# Contacts the time service only if a forecast is new, or an earlier try failed.
+"${PYTHON_BIN:-.venv/bin/python}" -m elfquake.forecast_ledger stamp || status=$?
 exit "$status"
