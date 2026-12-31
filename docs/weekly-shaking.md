@@ -154,6 +154,8 @@ day before from the same catalog pull. Code: `src/elfquake/models/weekly_shaking
 Files are under `data/derived/reports/etas_live/shaking/`. They are local research records
 and are not published.
 
+A [look back](shaking-lookback.md) shows what acting on these chances would have meant.
+
 ## Limits
 
 * **Volcanic areas.** The ITA18 formula leaves them out, so chances near Campi Flegrei, Etna

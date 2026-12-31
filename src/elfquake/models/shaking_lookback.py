@@ -20,6 +20,10 @@ The rest is description: how the chance stood before each case of shaking, how m
 without any M4+ nearby in the 7 days before the earthquake itself, how strong it was, and the
 value for someone who acts when the chance exceeds the cost of acting divided by the loss
 avoided.
+
+Outcome: 1% passed A, by a small margin since 2017. 3, 10 and 30% did not. B was not met.
+`follow_up` was added afterwards and is not part of the test. It counts each week with shaking
+once, however many stations it reached, and leaves out the half-year with the most shaking.
 """
 
 from __future__ import annotations
@@ -137,8 +141,30 @@ def look_back(d, stations, large):
                       "after an M4+": round(value_of_acting(plain, yes, c), 3)} for c in COSTS}
     return {"station_weeks": len(yes), "with_shaking": int(yes.sum()), "stations": len(np.unique(d["site"])), "levels": levels,
             "same_number_flagged": versus, "chance_before_shaking": before, "value_by_cost_over_loss": value,
+            "follow_up": follow_up(d, yes, chance, plain, model, top[yes]),
             "pass": {"A": {k: v["can_be_stated"] for k, v in levels.items()},
                      "B": bool(main["interval"][0] > 0 and all(main[k] > 0 for k in HALVES))}}
+
+
+def follow_up(d, yes, chance, plain, model, top):
+    """Chosen after the run: does the picture rest on one sequence with many stations?"""
+    weeks, out = d["anchor"][yes], {}
+    for name, cases in (("all", top > 0), *((f"at least {v:g} cm/s2", top >= v) for v in STRONG)):
+        middle = np.array([np.median(chance[yes][cases & (weeks == w)]) for w in np.unique(weeks[cases])])
+        out[f"each week once, {name}"] = {"weeks": len(middle), "median_chance": float(f"{np.median(middle):.3g}") if len(middle) else None,
+                                          "weeks_at_or_above": {str(v): int((middle >= v).sum()) for v in LEVELS}}
+    names, counts = np.unique(d["block"][yes], return_counts=True)
+    rest = d["block"] != names[counts.argmax()]
+    out["without the largest half-year"] = {
+        "left_out": f"{names[counts.argmax()] // 2} {'second' if names[counts.argmax()] % 2 else 'first'} half", "station_weeks_with_shaking": int(yes[rest].sum()),
+        **{f"at or above {v}": {"flagged": int((u := rest & (chance >= v)).sum()), "share_right": round(float(yes[u].mean()), 4) if u.any() else None,
+                                "share_caught": round(float(yes[u].sum() / yes[rest].sum()), 4)} for v in LEVELS},
+        **{f"share caught, {k}": round(float((f & yes & rest).sum() / yes[rest].sum()), 4) for k, f in (("after an M4+", plain), ("model", model))}}
+    strong = rest[yes] & (top >= STRONG[1])
+    out["without the largest half-year"]["at least 100 cm/s2"] = {"station_weeks": int(strong.sum()),
+        "median_chance": float(f"{np.median(chance[yes][strong]):.3g}") if strong.any() else None,
+        "share_at_or_above_1_percent": round(float((chance[yes][strong] >= 0.01).mean()), 3) if strong.any() else None}
+    return out
 
 
 def main():

@@ -62,10 +62,15 @@ The [weekly chance of light shaking](weekly-shaking.md#live-series) at stations 
 starts with the week of 2027-01-04 (findings 154 and 155). Chances of quiet places are marked
 as unproven. Expect years, not months, before they can be judged.
 
-*Candidate:* a yearly look-back at how much earlier warning these chances would have given
-people. For each past week with shaking, what was the chance at that town, and how often was
-the same chance given without shaking? It needs no new data and shows what level is worth
-acting on.
+*Closed:* a [look back](shaking-lookback.md) at acting on these chances (finding 156). They
+suit cheap precautions during a sequence and give almost no notice of a first shock. State a
+weekly chance only as below 1% or at 1% and above.
+
+*Candidate:* ground movement from GNSS stations, which the catalog does not contain. Ask
+whether unusual movement over days to weeks raises the chance of an M4+ nearby beyond ETAS.
+First check the terms, the size and one sample station. Agree the download before starting.
+Fix the test before comparing anything with earthquakes. Movement *after* a large earthquake is
+expected and must not count as a signal.
 
 *Not now:* our own waveform processing. Dense catalogs did no better than INGV's small
 events. The connection is slow, so agree any download over a few hundred megabytes

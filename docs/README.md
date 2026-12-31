@@ -43,6 +43,7 @@ Use this as the master directory map for the `docs/` folder. Prefer updating an 
 *   **[The Chance of Another M4+](etas-shock-chance.md)**: ETAS chances after an M4+ hold up from 1997 to 2026, and the live series that issues them.
 *   **[The Chance of Shaking at a Place](shaking-chance.md)**: ETAS and a ground-motion formula, tested at strong-motion stations after an M4+.
 *   **[A Weekly Chance of Shaking Everywhere](weekly-shaking.md)**: the same chance for every station and week. It works overall, with weak evidence in quiet periods. Includes the live series.
+*   **[Would the Shaking Chances Have Helped?](shaking-lookback.md)**: a look back at acting on them. Useful within a sequence, with almost no notice of a first shock.
 *   **[The Start of a Sequence](sequence-start.md)**: whether the first 3 hours show that something as large or larger will follow. They do not.
 *   **[Where Sequences Start](start-places.md)**: whether old earthquakes and mapped faults improve the long-term map. They do not.
 *   **[Older Earthquakes in the ETAS Background](etas-places.md)**: whether the catalog from 1985 to 2004 improves the live model. It does not.
