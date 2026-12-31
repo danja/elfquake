@@ -49,10 +49,13 @@ which is not tested.
 *Closed:* the [start of a sequence](sequence-start.md) (finding 151). The first 3 hours of
 catalog events do not show whether it will grow.
 
-*Candidate:* where sequences start. The model places its background from past M2.5+
-events only. Fault maps, ground strain rates and the historical catalog have not been
-tried. First check their licences, sizes and publication dates: a map drawn after a test
-earthquake may already know about it.
+*Closed:* the historical catalog and a fault map as guides to
+[where sequences start](start-places.md) (finding 152). Ground strain rates were not
+tried, for lack of an open strain grid older than the test years.
+
+*Candidate:* a background that uses the catalog from 1985, not 2005 (finding 152). Test it
+inside the full model. Use the older years only to place the background, because the
+magnitude type changed in 2005 ([catalog](etas-long-catalog.md)).
 
 *Not now:* our own waveform processing. Dense catalogs did no better than INGV's small
 events. The connection is slow, so agree any download over a few hundred megabytes

@@ -2,6 +2,14 @@
 
 Log of what went wrong, why, and what prevents a repeat. Newest first.
 
+## 2026-12-31: An error page was saved as a catalog
+
+The first pull of the historical catalog used the layer name from the service's own
+documentation. That name no longer exists. The service answered with status 200 and an
+XML error, and the script stored it as the raw CSV. It was seen when the file was opened,
+before any use. `scripts/fetch-history-and-faults.sh` now refuses such an answer. After a
+new pull, check the row count against the published one.
+
 ## 2026-12-30: Nine parallel fits filled the GPU
 
 Nine model fits were started together after looking at free GPU memory once, before

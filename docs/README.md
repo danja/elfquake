@@ -43,6 +43,7 @@ Use this as the master directory map for the `docs/` folder. Prefer updating an 
 *   **[The Chance of Another M4+](etas-shock-chance.md)**: ETAS chances after an M4+ hold up from 1997 to 2026, and the live series that issues them.
 *   **[The Chance of Shaking at a Place](shaking-chance.md)**: ETAS and a ground-motion formula, tested at strong-motion stations after an M4+.
 *   **[The Start of a Sequence](sequence-start.md)**: whether the first 3 hours show that something as large or larger will follow. They do not.
+*   **[Where Sequences Start](start-places.md)**: whether old earthquakes and mapped faults improve the long-term map. They do not.
 *   **[A Neural Correction to ETAS](etas-neural.md)**: A network finds nothing in the catalog that ETAS misses.
 *   **[Small Events as Triggers](etas-small-events.md)**: INGV's M2.0 to 2.4 events improve 1-day forecasts slightly.
 *   **[Earthquake Depth in ETAS](etas-depth.md)**: Deep earthquakes trigger nothing, but adding this helps too little to adopt.

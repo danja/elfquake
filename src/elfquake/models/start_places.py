@@ -29,6 +29,9 @@ F. The fault map helps if the same holds for `faults` over `modern` for 2008 to 
    for 2008 to 2016 and 2017 to 2026. Its weight is learned partly from years before 2008,
    which its authors knew, so it may be set too high.
 M5+ starts are too few to test and are only described.
+
+Outcome: neither passed. `follow_up` was added afterwards and is not part of the test. The
+report floors shares at 1e-5, because `current` gave one start no chance at all.
 """
 
 from __future__ import annotations
@@ -52,6 +55,9 @@ FIRST_YEAR, SCORE_FROM, LAST_YEAR = 1990, 1995, 2026
 TARGET, LEARN, SMALL = 4.0, 3.5, 3.0
 HISTORY_END = 1985
 PSEUDO, KEEP = 10.0, 0.8
+FLOOR = 1e-5                                 # smallest share in the report, for `current` only
+FINE, FINE_KM = 0.1, (10, 20, 50)            # follow-up: cell size and smoothing of the modern layers
+PLANTED, REPEATS = (0.1, 0.2, 0.3), 100
 LAYERS = {"modern": ("current", "starts_20km", "starts_50km", "even")}
 LAYERS["current"] = ("current",)
 LAYERS["history"] = LAYERS["modern"] + ("old_15km", "old_40km", "old_large_30km")
@@ -160,16 +166,17 @@ def shares_at(maps, names, years, cells):
     return np.array([[maps[k][n][c] for n in names] for k, c in zip(years, cells)]).reshape(-1, len(names))
 
 
-def forecasts(maps, starts):
+def forecasts(maps, starts, models=tuple(LAYERS), sets=LAYERS):
     """Log share given to every start by each model, with weights from earlier years only."""
     year, cell, size = starts
     learnable = size >= LEARN - 1e-9
     out, weights = {}, {}
-    for model, names in LAYERS.items():
+    for model in models:
+        names = sets[model]
         table, value = shares_at(maps, names, year, cell), np.full(len(year), np.nan)
         for k in range(SCORE_FROM, LAST_YEAR + 1):
             weights[model, k] = learn(table[learnable & (year < k)])
-            value[year == k] = np.log(table[year == k] @ weights[model, k])
+            value[year == k] = np.log(np.maximum(table[year == k] @ weights[model, k], FLOOR))
         out[model] = value
     return out, weights
 
@@ -220,6 +227,79 @@ def score(maps, starts):
     return out
 
 
+def power(maps, starts, value_label, seed=9):
+    """How often the test would pass if a share of all starts followed the new layers."""
+    year, size, label = starts["year"], starts["size"], value_label
+    rng, out = np.random.default_rng(seed), {}
+    known = forecasts(maps, (year, starts["cell"], size), ("modern",))[1]
+    pick = {k: np.sum([w * maps[k][n] for w, n in zip(known["modern", max(k, SCORE_FROM)], LAYERS["modern"])], axis=0) for k in maps}
+    for name, (model, (a, b), parts) in TESTS.items():
+        extra = [n for n in LAYERS[model] if n not in LAYERS["modern"]]
+        for share in PLANTED:
+            passed, mean = 0, []
+            for _ in range(REPEATS):
+                cell = np.zeros(len(year), dtype=int)
+                for k in np.unique(year):
+                    truth = (1 - share) * pick[k] + share * np.mean([maps[k][n] for n in extra], axis=0)
+                    cell[year == k] = rng.choice(len(truth), (year == k).sum(), p=truth / truth.sum())
+                value, _ = forecasts(maps, (year, cell, size), ("modern", model))
+                part = [gains(value, (size >= TARGET - 1e-9) & (year >= c) & (year <= d), label, model, "modern") for c, d in ((a, b), *parts)]
+                passed += part[0]["interval"][0] > 0 and all(v["mean"] > 0 for v in part[1:])
+                mean.append(part[0]["mean"])
+            out[f"{name}, {share:.0%} of starts"] = {"passed": round(passed / REPEATS, 2), "mean_gain": round(float(np.mean(mean)), 4)}
+    return out
+
+
+def fine_test(args, starts, label):
+    """The same comparison on 0.1 degree cells, with modern starts smoothed by 10 to 50 km as control."""
+    from elfquake.models.etas_long import Grid
+
+    _, projection, grid, _ = geometry()
+    side = round(grid.size / FINE)
+    active = np.repeat(np.repeat(grid.active.reshape(grid.rows, grid.columns), side, axis=0), side, axis=1).ravel()
+    fine = Grid(grid.lat_edges[0], grid.lon_edges[0], grid.rows * side, grid.columns * side, FINE, active, projection)
+    t, lat, lon, magnitudes = load_catalog(args.events, magnitude_min=M0, start_utc=EARLY)
+    region = geometry()[0]
+    keep = cell_indices(lat, lon, region) >= 0
+    t, magnitudes = t[keep], magnitudes[keep]
+    x, y = projection.xy(lat[keep], lon[keep])
+    small = start_flags(t, x, y, magnitudes, SMALL)
+    first = np.array([starts["t"][starts["year"] >= k].min() for k in range(FIRST_YEAR, LAST_YEAR + 1)])
+    lat0, lon0, size = load_history(args.history)
+    hx, hy = projection.xy(lat0, lon0)
+    fixed = {"even": np.full(int(active.sum()), 1 / active.sum()), "fault_areas": fault_layer(fine, load_fault_areas(args.faults), 4)}
+    for name, least, km in (("old_15km", 4.5, 15), ("old_40km", 4.5, 40), ("old_large_30km", 5.5, 30)):
+        fixed[name] = smooth(fine, hx[size >= least - 1e-9], hy[size >= least - 1e-9], km)
+    maps = {k: {**fixed, **{f"starts_{km}km": smooth(fine, x[small & (t < a)], y[small & (t < a)], km) for km in FINE_KM}}
+            for k, a in zip(range(FIRST_YEAR, LAST_YEAR + 1), first)}
+    base = tuple(f"starts_{km}km" for km in FINE_KM) + ("even",)
+    sets = {"modern": base, "history": base + LAYERS["history"][-3:], "faults": base + ("fault_areas",), "even": ("even",)}
+    cell = fine.index(starts["x"], starts["y"])
+    value, weights = forecasts(maps, (starts["year"], cell, starts["size"]), tuple(sets), sets)
+    out, large = {}, starts["size"] >= TARGET - 1e-9
+    for model, begin in (("history", 1995), ("faults", 2008)):
+        out[f"{model} over modern, {begin}-{LAST_YEAR}"] = gains(value, large & (starts["year"] >= begin), label, model, "modern")
+        out[f"{model} weights"] = dict(zip(sets[model], np.round(weights[model, LAST_YEAR], 3).tolist()))
+    out["modern over even"] = gains(value, large & (starts["year"] >= SCORE_FROM), label, "modern", "even")
+    return out
+
+
+def follow_up(args, maps, starts):
+    """Checks chosen after scoring: what each layer knows alone, the test's power, finer cells."""
+    label, large, year = sequences(starts["t"], starts["x"], starts["y"]), starts["size"] >= TARGET - 1e-9, starts["year"]
+    names = LAYERS["all"]
+    share = np.maximum(shares_at(maps, names, year, starts["cell"]), FLOOR)
+    alone = {n: np.log(share[:, k]) for k, n in enumerate(names)}
+    since = large & (year >= 2008)
+    value, _ = forecasts(maps, (year, starts["cell"], starts["size"]), ("current", "modern"))
+    return {"alone_over_even_2008_2026": {n: gains(alone, since, label, n, "even") for n in names if n != "even"},
+            "modern_over_current": {f"{a}-{b}": gains(value, large & (year >= a) & (year <= b), label, "modern", "current")
+                                    for a, b in ((1995, 2008), (2009, 2016), (2017, 2026), (2009, 2026))},
+            "starts_with_no_chance_in_current": [{"year": int(year[i]), "magnitude": float(starts["size"][i])}
+                                                 for i in np.flatnonzero(large & (share[:, 0] <= FLOOR) & (year >= SCORE_FROM))],
+            "power": power(maps, starts, label), "fine_cells": fine_test(args, starts, label)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=("count", "score"))
@@ -235,6 +315,7 @@ def main():
                                        for a, b in ((1990, 1994), (1995, 2008), (2009, 2026), (2008, 2016), (2017, 2026))})
         return
     report = score(maps, starts)
+    report["follow_up"] = follow_up(args, maps, starts)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=1))
