@@ -23,6 +23,9 @@ Fixed before scoring. `placed` passes only if, against `both` for 2009 to 2026,
 The older years matter only if `placed` over `recent` also has a weekly M4+ interval above zero.
 The idea came from a map comparison on these same years (finding 152), so a pass is not
 independent evidence. It would justify a new live series, not a change to the present one.
+
+Outcome: failed. The rule set the share to 0 from 2011. `fixed_shares` was added afterwards
+and is not part of the test. It holds the share fixed in every year.
 """
 
 from __future__ import annotations
@@ -137,6 +140,28 @@ def compare_chances(events_csv, stores, layers, shares, touching):
     return out
 
 
+def fixed_shares(data, layers, touching):
+    """Chosen after scoring: weekly gain over `both` with one share for all years."""
+    part, out = data["weekly"], {}
+    shape, scale, year = WIDE_SHAPE[7]["both"], part["fraction"][:, None], part["year"]
+    base = expected(part, "missing", SHRINKAGE)
+    for model in SINCE:
+        for a in SHARES[1:]:
+            mean = expected(replaced(part, layers[model], dict.fromkeys(layers[model], a), 7, touching), "missing", SHRINKAGE)
+            for target, key, factor in (("M2.5+", "all", 1.0), ("M4+", "large", scale), ("M4+ starts", "isolated", scale)):
+                events = part[key].sum(axis=1)
+                if target == "M4+ starts":           # where they fall, given that one occurs
+                    change = (part[key] * np.log(mean / base * (base.sum(axis=1) / mean.sum(axis=1))[:, None])).sum(axis=1)
+                else:
+                    change = (cell_log_score(part[key], mean * factor, shape) - cell_log_score(part[key], base * factor, shape)).sum(axis=1)
+                out[f"{model}, {a:.0%}, {target}"] = {
+                    "events": int(events.sum()), "gain_per_event": round(float(change.sum() / events.sum()), 5),
+                    "interval": block_interval(change, events, BLOCK_DAYS // 7),
+                    **{k: round(float(change[(year >= low) & (year <= high)].sum() / events[(year >= low) & (year <= high)].sum()), 5)
+                       for k, (low, high) in HALVES.items()}}
+    return out
+
+
 def score(events_csv, count_stores, chance_stores):
     touching = geometry()[3].astype(float)
     data = read_sets(count_stores, ("daily", "weekly"))
@@ -148,6 +173,7 @@ def score(events_csv, count_stores, chance_stores):
                  **{m: expected(replaced(part, layers[m], shares[m], HORIZON[name], touching), "missing", SHRINKAGE) for m in SINCE}}
         report[name] = compare(name, means, part)
     report["chance"] = compare_chances(events_csv, chance_stores, layers, shares, touching)
+    report["fixed_shares"] = fixed_shares(data, layers, touching)
     main, daily = report["weekly"]["M4+"]["placed over both"], report["daily"]["M2.5+"]["placed over both"]
     checks = {"weekly_m4_interval_above_zero": main["interval"][0] > 0, "better_in_both_halves": all(main[k] > 0 for k in HALVES),
               "daily_not_worse": daily["gain_per_event"] >= 0,
@@ -172,6 +198,9 @@ def main():
             print(name, target)
             for k, v in entry.items():
                 print("   ", k, v)
+    print("after the test, weekly gain over both with a fixed share")
+    for k, v in report["fixed_shares"].items():
+        print("   ", k, v)
     for name in ("shares", "chance", "pass"):
         print(name, json.dumps(report[name]))
 

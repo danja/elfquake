@@ -53,9 +53,14 @@ catalog events do not show whether it will grow.
 [where sequences start](start-places.md) (finding 152). Ground strain rates were not
 tried, for lack of an open strain grid older than the test years.
 
-*Candidate:* a background that uses the catalog from 1985, not 2005 (finding 152). Test it
-inside the full model. Use the older years only to place the background, because the
-magnitude type changed in 2005 ([catalog](etas-long-catalog.md)).
+*Closed:* [older earthquakes](etas-places.md) in the ETAS background (finding 153). Depth,
+small events, the first hours, old earthquakes, faults and a longer catalog have now each
+been tried. None gives a gain for M4+ that is worth adopting, so stop tuning the catalog
+model.
+
+*Candidate:* use what works where people live. The chance of light shaking is issued only
+after an M4+. Test the same chance for every week and station, against each station's own
+past rate and recent activity.
 
 *Not now:* our own waveform processing. Dense catalogs did no better than INGV's small
 events. The connection is slow, so agree any download over a few hundred megabytes

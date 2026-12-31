@@ -89,6 +89,8 @@ because INGV's [magnitude type changed](etas-long-catalog.md) then. That matters
 and sizes, and less for places. A longer catalog for the background may be worth more than
 old or geological data. It needs its own test inside the full model.
 
+*Tested since:* [it does not help](etas-places.md) (finding 153).
+
 ## Data
 
 * CPTI15 v4.0: Rovida et al. (2022), INGV, <https://doi.org/10.13127/cpti/cpti15.4>, CC BY 4.0.

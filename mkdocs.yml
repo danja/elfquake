@@ -112,6 +112,7 @@ nav:
       - The chance of shaking at a place: shaking-chance.md
       - The start of a sequence: sequence-start.md
       - Where sequences start: start-places.md
+      - Older earthquakes in the background: etas-places.md
       - A neural correction to ETAS: etas-neural.md
       - Small events as triggers: etas-small-events.md
       - Earthquake depth in ETAS: etas-depth.md
