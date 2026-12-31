@@ -35,10 +35,17 @@ Fixed before scoring. The idea passes only if
 The choice of 4 or 13 weeks and of the index is made by `power`, which uses planted signals at
 made-up earthquakes and never compares movement with real ones. It is recorded in CHOSEN.
 
-What the planted signals showed, before scoring (400 repeats, 61 earthquakes): mark 1 is passed in
-4.5% of runs with nothing planted. With slow slip equal to M6 in the 90 days before 10, 20 or 40% of
-earthquakes it is passed in 36, 80 and 100%. With slip equal to M5.5 before 40% it is passed in 8%.
-Twelve other ways to combine stations found at most 13% of M5.5 slips, where chance gives about 5%.
+Correction after the first scoring. The first run (commit dc351c1) trusted the published jump list.
+Some stations had been moved by metres without an entry, and two of them caused 3 of the 5 flagged
+earthquakes. That run failed both marks (ratio 1.62, p 0.12; no flagged earthquake in 2009 to 2016).
+Now a change of more than 15 mm between weekly medians also counts as a jump, and a week is left out
+when the earlier fit cannot predict it. Settings, choice rule and pass marks are unchanged, but the
+result had been seen, so the second run is a corrected run, not a fresh test.
+
+What the planted signals show on corrected data (400 repeats, 60 earthquakes): mark 1 is passed in
+2.5% of runs with nothing planted. With slow slip equal to M6 in the 90 days before 10, 20 or 40% of
+earthquakes it is passed in 39, 84 and 100%. With slip equal to M5.5 before 40% it is passed in 6%.
+Twelve other ways to combine stations found at most 16% of M5.5 slips, where chance gives about 5%.
 So this can test for slip of about M6. It says nothing about slip of M5.5 or less.
 
 Limits. Final positions are used. A live version would have the rapid ones. The jump list includes
@@ -66,6 +73,8 @@ GAP, FIT, MINIMUM_FIT = 13, 156, 78          # weeks
 QUIET_AFTER_JUMP, QUIET_AFTER_LARGE = 119, 730          # days
 WINDOWS = (4, 13)
 INDEXES = ("mean_square", "second_largest")
+LARGEST_WEEKLY_MM = 15.0                     # a larger change between weekly medians is a jump, not slow slip
+LARGEST_ERROR = 1.0                          # of the expected value, in units of weekly scatter
 REGION_KM, REGION_STATIONS = (75, 300), 10
 SCALE_WEEKS, SMALLEST_SCALE_MM = 52, 0.3
 REACH_KM, SHARE, THRESHOLD_VALUES = 40, 0.95, 2000
@@ -120,30 +129,56 @@ def weekly_medians(day, place, anchors):
     return value[start]
 
 
+def found_jumps(weeks):
+    """Per anchor, the weeks back that begin after a change too fast to be slow slip. Uses earlier days only."""
+    out = []
+    for value in weeks:
+        have = np.flatnonzero(np.isfinite(value[:, 0]))
+        change = np.hypot(*(value[have[:-1]] - value[have[1:]]).T) if len(have) > 1 else np.array([])
+        out.append(have[:-1][change > LARGEST_WEEKLY_MM] if len(change) else [])
+    return out
+
+
 def station_movement(day, place, jumps, anchors):
     """Recent mean minus the value expected from the earlier fit: [anchor, window, 2] in mm."""
     weeks = weekly_medians(day, place, anchors)
     out = np.full((len(anchors), len(WINDOWS), 2), np.nan)
     back = 7.0 * np.arange(GAP + FIT) + 3.5
-    jumps = sorted(jumps)
+    unlisted = found_jumps(weeks)
     for i, anchor in enumerate(anchors):
         fit = np.isfinite(weeks[i, GAP:, 0])
         recent = [np.isfinite(weeks[i, :w, 0]) for w in WINDOWS]
         if fit.sum() < MINIMUM_FIT or recent[0].sum() < 3:
             continue
-        past = [(j, large) for j, large in jumps if j < anchor]
+        past = sorted([(j, large) for j, large in jumps if j < anchor] + [(anchor - 7 * (b + 1), False) for b in unlisted[i]])
         if any(anchor - j <= (QUIET_AFTER_LARGE if large else QUIET_AFTER_JUMP) for j, large in past):
             continue
         t = anchor - back
         columns = [np.ones(len(t)), (t - anchor) / 365.25]
         columns += [f(2 * np.pi * k * t / 365.25) for k in (1, 2) for f in (np.sin, np.cos)]
-        last = -np.inf
+        groups = []                                        # jumps within 28 days of each other count as one
         for j, _ in past:
-            if j > t[-1] and j - last > 28:
-                columns.append((t >= j).astype(float))
-                last = j
+            if groups and j - groups[-1][1] <= 28:
+                groups[-1][1] = j
+            else:
+                groups.append([j, j])
+        for first, last in groups:
+            fit &= (t[GAP:] + 3.5 <= first) | (t[GAP:] - 3.5 >= last)
+        if fit.sum() < MINIMUM_FIT:
+            continue
+        for _, last in groups:
+            step = (t >= last).astype(float)
+            if step[GAP:][fit].min() == 0:                 # otherwise all data are after the jump
+                columns.append(step)
         design = np.array(columns).T
-        solution = np.linalg.lstsq(design[GAP:][fit], weeks[i, GAP:][fit], rcond=1e-8)[0]
+        known = design[GAP:][fit]
+        if np.linalg.matrix_rank(known) < known.shape[1]:
+            continue                                       # a jump with no data on one side
+        inverse = np.linalg.inv(known.T @ known)
+        now = design[:max(WINDOWS)].mean(axis=0)
+        if np.sqrt(now @ inverse @ now) > LARGEST_ERROR:
+            continue                                       # too little data to extrapolate
+        solution = inverse @ known.T @ weeks[i, GAP:][fit]
         rest = weeks[i, :GAP] - design[:GAP] @ solution
         for k, (w, ok) in enumerate(zip(WINDOWS, recent)):
             if ok.sum() >= 0.75 * w:
@@ -174,6 +209,10 @@ def standardize(raw, lat, lon):
             warnings.simplefilter("ignore")
             size[i] = np.where(enough[..., None], np.maximum(1.4826 * np.nanmedian(past, axis=0), SMALLEST_SCALE_MM), np.nan)
     return movement / size, size
+
+
+def _standardize(job):
+    return standardize(*job)
 
 
 def combine(z, index):
@@ -360,7 +399,11 @@ def prepare(folder, counts, workers):
     with ProcessPoolExecutor(workers) as pool:
         raw = np.stack(list(pool.map(_one, jobs, chunksize=4)), axis=1)
     lat, lon = np.array([place[s] for s in names]).T
-    z, size = standardize(raw, lat, lon)
+    parts = [(raw[:, :, [k]][..., [c]], lat, lon) for k in range(len(WINDOWS)) for c in range(2)]
+    with ProcessPoolExecutor(min(workers, len(parts))) as pool:
+        done = list(pool.map(_standardize, parts))
+    z, size = (np.concatenate([np.concatenate([done[2 * k + c][n] for c in range(2)], axis=-1)
+                               for k in range(len(WINDOWS))], axis=2) for n in range(2))
     return {"names": np.array(names), "lat": lat, "lon": lon, "anchor": anchors, "z": z, "size": size}
 
 

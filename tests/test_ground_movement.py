@@ -67,3 +67,30 @@ def test_compare_finds_a_planted_link_and_not_noise():
 def test_slip_size_matches_finding_157():
     move = g.slip_mm(5.3, np.array([42.0]), np.array([13.0]), 42.0 - 6 / 111.2, 13.0, 0.0)
     assert 1.5 < np.hypot(*move[0]) < 3.5
+
+
+def test_unlisted_station_move_is_left_out_then_fitted():
+    rng = np.random.default_rng(6)
+    day, place = series(rng, jump=int(ANCHORS[5]))        # 20 mm, not in any list
+    place[day >= ANCHORS[30]] += 5000
+    out = g.station_movement(day, place, [], ANCHORS)
+    assert np.isnan(out[8:21]).all() and np.isnan(out[33:46]).all()
+    assert np.nanmax(np.abs(out)) < 20
+    assert np.nanmax(np.abs(out[24:30, 0])) < 3
+
+
+def test_long_gap_does_not_give_a_wild_value():
+    rng = np.random.default_rng(7)
+    day, place = series(rng)
+    keep = (day < 700) | (day > 1380)
+    out = g.station_movement(day[keep], place[keep], [(1000, False)], ANCHORS)
+    assert not np.isfinite(out).any() or np.nanmax(np.abs(out)) < 5
+
+
+def test_several_moves_in_one_month():
+    rng = np.random.default_rng(8)
+    day, place = series(rng)
+    for k, size in ((0, 3000), (10, -9000), (20, 500)):
+        place[day >= ANCHORS[5] + k] += size
+    out = g.station_movement(day, place, [], ANCHORS)
+    assert np.isfinite(out[27:, 0]).all() and np.nanmax(np.abs(out)) < 5
