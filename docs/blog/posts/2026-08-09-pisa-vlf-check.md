@@ -20,4 +20,4 @@ The useful outcome is a defect rather than a result. Every collector restart cur
 
 This remains a single-event retrospective with one station, no directional information, and no matched control windows. It is not evidence for or against a VLF-earthquake relationship.
 
-See the [full analysis](../../pisa-2026-08-04-vlf-check.md) and [next actions](../../next-actions.md).
+See the [full analysis](../../vlf-event-checks.md#pisa) and [next actions](../../next-actions.md).

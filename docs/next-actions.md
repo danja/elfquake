@@ -161,7 +161,7 @@ input, not stability ([Input Freshness](input-freshness.md)).
 * **Give the power of a test with any null result.**
 * **Name the climatology pool alongside the distance.**
 * **Use the circular-shift null, not a timestamp shuffle**
-  ([Within-Cell Null Control](shift-control.md)). Refit every fitted step inside
+  ([Within-Cell Null Control](target-design.md#the-null-test)). Refit every fitted step inside
   each shift.
 * **Check the coordinate control.** Without cell coordinates the fixed-cell model
   has so far fallen to exactly `0.5`.

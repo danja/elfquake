@@ -14,4 +14,4 @@ Its robust anomaly score was elevated, but earlier samples on 15 and 16 July wer
 
 The analysis is deliberately conservative: it compares spectral-feature medians against a baseline median, scales by the baseline median absolute deviation, and averages robust absolute deviations across selected channels. Japan data and derived features are used only for scientific research.
 
-See the [full analysis](../../japan-earthquake-vlf-window.md) and [next actions](../../next-actions.md).
+See the [full analysis](../../vlf-event-checks.md#kyushu) and [next actions](../../next-actions.md).

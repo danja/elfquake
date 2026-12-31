@@ -13,9 +13,9 @@ Vogliamo sfruttare tecniche più moderne di machine learning/AI per creare un mo
 
 Stato: è ora disponibile la prima suite riproducibile di trasferimento sintetico-reale sui dati italiani. In un holdout cronologico 80/20 per eventi M2.5+ nei sette giorni successivi, suddivisi in celle geografiche fisse, il pretraining sintetico raggiunge una balanced accuracy di `0.680722` e una precisione di `0.307054`, inferiori alla baseline storica della frequenza spaziale (`0.686013` e `0.343915`); **non si rivendica alcuna capacità di previsione dei terremoti**.
 
-Il focus attuale è sulla validazione cronologica rolling, sull’espansione del corpus sintetico e sulla raccolta di abbastanza dati VLF Cumiana da ottenere entrambe le classi di target, positiva e negativa. La suite attuale contiene 79.976 record sintetici e 190 campioni spaziali settimanali; VLF e astronomia restano input esplicitamente mancanti nell’holdout reale perché la loro sovrapposizione storica validata non è ancora abbastanza lunga. Vedi [report.md](docs/report.md), [model-comparison.md](docs/model-comparison.md) e [docs/2026-07-15_elfquake-progress.md](docs/2026-07-15_elfquake-progress.md).
+Il focus attuale è sulla validazione cronologica rolling, sull’espansione del corpus sintetico e sulla raccolta di abbastanza dati VLF Cumiana da ottenere entrambe le classi di target, positiva e negativa. La suite attuale contiene 79.976 record sintetici e 190 campioni spaziali settimanali; VLF e astronomia restano input esplicitamente mancanti nell’holdout reale perché la loro sovrapposizione storica validata non è ancora abbastanza lunga. Vedi [report.md](docs/report.md), [model-candidates.md](docs/model-candidates.md) e [docs/2026-07-15_elfquake-progress.md](docs/2026-07-15_elfquake-progress.md).
 
-Esiste inoltre un percorso separato di ricerca sul Giappone, basato sugli spettri VLF CDF della stazione ISEE di Moshiri e sui cataloghi sismici giapponesi. I dati giapponesi sono usati esclusivamente per confronti scientifici e analisi della forma dei segnali; non fanno parte dell’ambito operativo italiano. Vedi [vlf-japan-isee.md](docs/vlf-japan-isee.md) e [japan-earthquake-vlf-window.md](docs/japan-earthquake-vlf-window.md).
+Esiste inoltre un percorso separato di ricerca sul Giappone, basato sugli spettri VLF CDF della stazione ISEE di Moshiri e sui cataloghi sismici giapponesi. I dati giapponesi sono usati esclusivamente per confronti scientifici e analisi della forma dei segnali; non fanno parte dell’ambito operativo italiano. Vedi [vlf-japan-isee.md](docs/vlf-japan-isee.md) e [vlf-event-checks.md](docs/vlf-event-checks.md#kyushu).
 
 ### Mappa del trial di trasferimento held-out
 
@@ -82,8 +82,7 @@ Questa è un’analogia semplificata di stress-and-release, non un modello geolo
 * [Multimodal Feasibility](docs/multimodal-feasibility.md)
 * [Systemd Service](docs/systemd-service.md)
 * [Initial Model Trials](docs/initial-model-trials.md)
-* [Model Comparison](docs/model-comparison.md)
-* [Model Scaling Requirements](docs/model-scaling-requirements.md)
+* [Earlier Model Experiments](docs/model-candidates.md)
 * [Sandpile Simulation](docs/sandpile-simulation.md)
 * [Japan ISEE VLF](docs/vlf-japan-isee.md)
-* [Japan Earthquake/VLF Window](docs/japan-earthquake-vlf-window.md)
+* [VLF Before Two Earthquakes](docs/vlf-event-checks.md#kyushu)

@@ -813,7 +813,7 @@ Compare real seismic/VLF series with synthetic seismic, piezo, and avalanche ser
 
 ### `compare-japan-synthetic-shapes.sh`
 
-Compare native Japan CDF-derived VLF log-power features and Japan seismic event energy with one synthetic avalanche episode. Review the generated series and pair CSVs together with [Japan And Synthetic Shape Comparison](japan-synthetic-shape-comparison.md); this is a shape diagnostic, not a predictive evaluation.
+Compare native Japan CDF-derived VLF log-power features and Japan seismic event energy with one synthetic avalanche episode. Review the generated series and pair CSVs together with [Simulation against real data](model-candidates.md#simulation-against-real-data); this is a shape diagnostic, not a predictive evaluation.
 
 ### `scan-piezo-sensors`
 

@@ -83,7 +83,6 @@ nav:
       - Success criteria: success-criteria.md
       - Next actions: next-actions.md
       - Findings log: findings-log.md
-      - Italy baseline comparison: italy-baseline-comparison.md
   - Data:
       - Source inventory: source-inventory.md
       - Multimodal feasibility: multimodal-feasibility.md
@@ -92,34 +91,20 @@ nav:
       - WALDO notes: waldo.md
       - Event schema: event-schema.md
       - Japan ISEE VLF: vlf-japan-isee.md
-      - Japan earthquake/VLF window: japan-earthquake-vlf-window.md
-      - Pisa M4.3 VLF check: pisa-2026-08-04-vlf-check.md
-      - Capture-era shift: capture-era-shift.md
-      - Cumiana colour-scale change: vlf-palette-shift.md
-      - Astronomy alignment: astronomy-alignment.md
+      - Cumiana capture eras: vlf-palette-shift.md
+      - VLF before two earthquakes: vlf-event-checks.md
+      - Astronomy features: astronomy-alignment.md
   - Modeling:
-      - Target design: target-design.md
-      - Within-cell null control: shift-control.md
-      - Model candidates: model-candidates.md
+      - How VLF results are tested: target-design.md
       - VLF tile pretraining: vlf-tile-pretraining.md
-      - Count target: count-target.md
+      - Scoring VLF on counts: count-target.md
       - ETAS forecast model: etas-baseline.md
       - Live forecasts: etas-live.md
       - Ideas tested on ETAS: etas-ideas.md
       - The chance of shaking: shaking-chance.md
-      - VLF ionosphere observables: vlf-ionosphere-observables.md
       - Pre-registration v1 (withdrawn): pre-registration.md
       - Pre-registration v2: pre-registration-v2.md
-      - Point-process scoring: point-process.md
-      - Modeling strategy: modeling-strategy.md
-      - Model interface shape: model-interface-shape.md
-      - Model comparison: model-comparison.md
-      - Feature and training options: feature-training-options.md
-      - Event alignment strategies: event-alignment-strategies.md
-      - Model fixture: model-fixture.md
-      - Model scaling requirements: model-scaling-requirements.md
-      - Japan synthetic shape comparison: japan-synthetic-shape-comparison.md
-      - Cross-region smoke test: cross-region-generative-smoke.md
+      - Earlier model experiments: model-candidates.md
   - Simulation:
       - Sandpile simulation: sandpile-simulation.md
       - Signal shape comparison: signal-shape-comparison.md

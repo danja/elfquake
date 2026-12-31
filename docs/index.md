@@ -28,7 +28,7 @@ The central research question is whether VLF observations add information beyond
 - [Research overview](overview.md)
 - [Latest report](report.md)
 - [Data sources](source-inventory.md)
-- [Model candidates](model-candidates.md)
+- [Earlier model experiments](model-candidates.md)
 - [Simulation](sandpile-simulation.md)
 - [Reproducible steps](steps.md)
 - [How you can help](help.md)

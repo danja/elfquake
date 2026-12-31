@@ -19,30 +19,28 @@ Use this as the master directory map for the `docs/` folder. Prefer updating an 
 *   **[Source Inventory and Onboarding](source-inventory.md)**: Directory of Italy-relevant data endpoints, licensing terms, and onboarding checklist.
 *   **[VLF Radio Feasibility](vlf-feasibility.md)**: Findings, endpoints, capture manifests, storage rules, and image/audio extraction details for Cumiana and Abelian VLF data.
 *   **[Astronomical and Geomagnetic Feasibility](astronomical-feasibility.md)**: Solar cycle, lunar phase, and Kp/ap planetary index archives and live feeds.
+*   **[Cumiana Capture Eras](vlf-palette-shift.md)**: The two colour-scale changes, and why eras are never pooled.
+*   **[Astronomy Features](astronomy-alignment.md)**: Moon, tide, solar and geomagnetic features, and how they are matched to captures.
+*   **[VLF Before Two Earthquakes](vlf-event-checks.md)**: Pisa and Kyushu, 2026. Neither shows a precursor.
 *   **[Event Schema](event-schema.md)**: Specifications and fields for normalized earthquake events.
 *   **[Source Data Normalization](normalization.md)**: Rules, schemas, and commands to convert raw INGV and space-weather files into normalized tables.
 
 ---
 
 ## 3. Modeling and Evaluation
-*   **[Modeling and Evaluation Strategy](modeling-strategy.md)**: Principles, dynamic target labeling, model readiness checks, validation splits, and metrics.
 *   **[Baseline Targets](baseline-targets.md)**: Reference targets, metrics, and chronological split rules for the naive historical-rate baseline.
 *   **[Forecast Interface](forecast-interface.md)**: Stable weekly event-list input/output contract for trial and future learned scorers.
 *   **[Success Criteria](success-criteria.md)**: Staged pass/fail criteria for scaffold, synthetic utility, real readiness, and prediction claims.
-*   **[Model Candidates](model-candidates.md)**: Tabular, GRU, and Transformer neural candidate architectures.
-*   **[Model Interface Shape](model-interface-shape.md)**: Tensor layouts, mask configurations, and dataset constraints.
-*   **[Model Comparison](model-comparison.md)**: Diagnostic comparisons of baselines against synthetic/real sequence model runs.
-*   **[Model Scaling Requirements](model-scaling-requirements.md)**: CPU limits, neural parameters, and sequence scaling constraints (written before the GPU, 2026-12-20).
-*   **[VLF Tile Pretraining](vlf-tile-pretraining.md)**: Label-free GPU encoder on Cumiana and ISEE spectrogram tiles; learned vs RoPE positions.
-*   **[Count Target](count-target.md)**: 1-day count scoring, nested Poisson baselines, B1 driver residualization, and the two VLF nulls.
+*   **[Earlier Model Experiments](model-candidates.md)**: Models trained on simulated and real data in 2026, why they stopped, data needed for a larger model, and input rules.
+*   **[VLF Tile Pretraining](vlf-tile-pretraining.md)**: An encoder for Cumiana and ISEE spectrograms, trained without earthquake labels.
+*   **[Scoring VLF on Counts](count-target.md)**: The main VLF test, its two nulls, ionosphere observables and the point-process score.
+*   **[How VLF Results Are Tested](target-design.md)**: Evidence counts, the target in use, catalog completeness and the null test.
 *   **[ETAS Forecast Model](etas-baseline.md)**: The aftershock model used as the baseline, its corrections, its tests and the chance of another M4+.
 *   **[Live Forecasts](etas-live.md)**: Every running forecast series, with frozen settings, timers and rules for reading results.
 *   **[Ideas Tested on ETAS](etas-ideas.md)**: Changes to the model, most of them not adopted. Add new ones here.
 *   **[The Chance of Shaking](shaking-chance.md)**: ETAS and a ground-motion formula at stations and towns: after an M4+, weekly, and what acting on it would have meant.
 *   **[Pre-registration v1](pre-registration.md)**: Withdrawn. The first design, test window (2027-01-15 to 02-14) and decision rule for the `era_4` VLF test.
 *   **[Pre-registration v2](pre-registration-v2.md)**: The registered `era_4` VLF test, with ETAS as the baseline and a stated power.
-*   **[Point-Process Scoring](point-process.md)**: A4: VLF as a modulation of the ETAS background, scored by held-out log-likelihood per event.
-*   **[VLF Ionosphere Observables](vlf-ionosphere-observables.md)**: B2: why no transmitter path exists in the record, and the natural-noise dawn/dusk and night-level proxies used instead.
 
 ---
 

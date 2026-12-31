@@ -1,73 +1,121 @@
-# Count Target (Option A3)
+# Scoring VLF on Earthquake Counts
 
-Reproduce with `./scripts/evaluate-italy-count-target.sh`. Code:
-`src/elfquake/models/count_target.py`.
+This is the main test of whether VLF helps. It scores the number of M1.5+ events in each of 19 cells in
+the next day. **On `era_4` so far, VLF adds nothing beyond chance.**
 
-## Why counts
+```sh
+./scripts/evaluate-italy-count-target.sh
+```
 
-Under the binary fixed-cell target a row carries evidence only when its cell's
-label flips ([Target Design](target-design.md)). A count target scores the
-number of `M≥1.5` events in each cell's 1-day horizon, so the evidence unit
-becomes the **count change**. On `era_4` at 2026-12-20, held out: 20 count
-changes against 10 label flips, from 20 events in 8 cells. That doubles the
-evidence, but it is still tiny.
+Code: `src/elfquake/models/count_target.py`. A yes/no target gains evidence only when a label changes. A
+count gains it whenever the count changes, which was about twice as often in the first run: 20 changes
+against 10. See [How VLF Results Are Tested](target-design.md).
 
 ## Models
 
-Nested Poisson models, scored by mean Poisson deviance on held-out rows:
+Each is a Poisson model, scored by mean deviance on later rows. Lower is better.
 
-| Model | Terms |
+| Model | Uses |
 | --- | --- |
-| `cell_mean` | Each cell's training mean. The base-rate control |
-| `clustering` | `cell_mean` offset + log counts in the cell over the past 1, 7 and 30 days + controls (hour of day by default) |
-| `etas` | ETAS forecast as the offset, plus hour ([ETAS Baseline](etas-baseline.md)) |
-| `clustering_etas` | `clustering` + log ETAS forecast as a covariate. **Default in the script** |
-| `<baseline>_vlf` | the chosen baseline + VLF features (summary image features, or PCA of tile embeddings) |
+| `cell_mean` | Average count of each cell |
+| `clustering` | That, plus counts over the past 1, 7 and 30 days, plus hour of day |
+| `etas` | [ETAS](etas-baseline.md) forecast, plus hour of day |
+| `clustering_etas` | `clustering` plus the ETAS forecast. **Default** |
+| `<baseline>_vlf` | The chosen baseline plus VLF features |
 
-A training row is kept only if its target window ends at or before the first
-held-out anchor. Standardized features are clipped to ±5.
+Training rows must end before the first held-out capture.
 
-## Nulls
+## Two nulls
 
-The **VLF increment** is `clustering` deviance minus `clustering_vlf` deviance.
-It is compared against two nulls, both of which shift only the VLF series:
+The **VLF gain** is the deviance of the baseline minus that of the baseline with VLF. It is compared with
+the gain after shifting only the VLF series in time:
 
-* **any offset:** circular shift by at least 10% of the record, 200 draws;
-* **day-aligned:** shifts by whole days only, so each anchor keeps VLF from the
-  same time of day. A diurnal artifact survives this null; a precursor does not.
-  A record of D days allows D−1 shifts, so the smallest p-value is 1/D.
-  **Below about 20 days this null cannot reject anything.**
+* **Any offset:** 200 circular shifts of at least 10% of the record.
+* **Whole days:** each row keeps VLF from the same time of day. This catches effects that only follow the
+  daily cycle. It cannot reject anything with less than about 20 days of record.
 
-## B1: VLF residuals after known drivers
+**The first readings below are out of date.** Their ETAS background was contaminated by later events
+(finding 125). Use the weekly results, and rebuild older scores before quoting them.
 
-`--residualize` replaces each VLF feature with its residual after a ridge fit,
-on training anchors only, against known drivers. `--residual-drivers hour` uses
-three hour-of-day harmonics; `all` (the default) adds `astro_kp`,
-`astro_kp_max`, `astro_dst_nt`, `astro_dst_min_nt` and `astro_f107`. The report
-gives each feature's driver R² on training and held-out anchors. The script runs
-the embeddings both raw and residualized. **Quote the residualized run.**
+## Removing known causes (option B1)
 
-On the first `era_4` run ([log item 120](findings-log.md)), the drivers explain
-94% of the leading embedding component on training data. Removing them takes the
-VLF increment from about `+0.011` to `+0.002`–`+0.007`, inside both nulls. Over
-a short record, space-weather indices mostly drift, so this also removes any slow
-VLF trend. A slow precursor and a space-weather effect cannot be separated until
-the record is long enough for the indices to vary on their own.
+VLF follows the time of day and space weather. `--residualize` removes what those explain, fitted on
+training rows only. In the first run they explained 94% of the main VLF component, and the gain fell from
+about 0.011 to between 0.002 and 0.007, inside both nulls (finding 120). **Quote the residualized run.**
 
-## B2: ionosphere observables
+In a short record, space weather mostly drifts. So this step also removes any slow VLF change, and a slow
+precursor could not be told apart from space weather.
 
-`--vlf-source ionosphere --embeddings <daily.csv>` uses the per-day
-natural-noise dawn/dusk shifts, night level and night fluctuation from
-[VLF Ionosphere Observables](vlf-ionosphere-observables.md). A day becomes
-available only once its dusk window has closed. With fewer than about 30 days,
-the nulls tell you nothing about these features. See that page.
+## Ionosphere observables (option B2)
+
+Published studies of VLF before earthquakes use signals from a named transmitter: shifts at dawn and dusk,
+a lower night level and more variation at night. **Cumiana's images show no transmitter.** They stop at 15
+kHz, below nearly all of them. So the same quantities are measured on natural radio noise, as a rough
+substitute. Code: `src/elfquake/features/vlf_ionosphere.py`.
+
+* Images are decoded to decibels and averaged in two bands, 5.5 to 9 and 9 to 14 kHz.
+* A day's values are used only after its dusk window has closed.
+
+First reading, 8 days (finding 122):
+
+| Observable | Variation between days | Agreement between bands |
+| --- | --- | ---: |
+| Dawn shift | 25 to 40 min | 0.56 |
+| Dusk shift | 38 to 46 min | 0.47 |
+| Night level | 2.5 to 3.2 dB | **0.95** |
+| Night variation | 0.2 dB | 0.12 |
+
+The shifts vary as much from day to day as the effects reported in the literature. Night level is a real
+signal, but it also follows solar activity. The count gain was 0.0012, which is negligible. Read the weekly
+`vlf_incr_iono` value only after a month of one unbroken era.
+
+## Point-process score (option A4)
+
+This scores each earthquake instead of each cell and day, so evidence builds faster. VLF is allowed to raise
+or lower the ETAS background over time. The baseline already allows for hour of day. Code:
+`src/elfquake/models/point_process.py`. It is exploratory and not part of the registered test.
+
+First reading, 15 held-out events (finding 124):
+
+| VLF features | Gain per event | p, any offset | p, whole days |
+| --- | ---: | ---: | ---: |
+| Residualized embeddings | -0.029 | 0.51 | 0.57 |
+| Ionosphere observables | -0.298 | 0.99 | 1.00 |
+
+Neither adds anything. The weekly job always passes `--holdout-end 2027-01-15`, so that it does not read the
+registered test window.
 
 ## Reading a result
 
-1. Print the evidence block first.
-2. The increment must clear **both** nulls, and do so for embeddings from
-   several encoder seeds.
-3. Hour of day belongs in the baseline. On the first run it accounted for
-   two-thirds of the apparent VLF gain ([log item 118](findings-log.md)).
-4. Do not add a linear trend control by default. Extrapolated into the held-out
-   period, it degrades the baseline, and VLF then appears to rescue it.
+1. Print the evidence count first.
+2. The gain must beat **both** nulls, for several encoder seeds.
+3. Keep hour of day in the baseline. It explained two thirds of the first apparent gain (finding 118).
+4. Do not add a straight-line trend. It makes the baseline worse in the test period, and VLF then looks
+   useful.
+
+## Commands and full detail
+
+<details markdown="1"><summary>Ionosphere observables and point-process score</summary>
+
+```sh
+PYTHONPATH=src .venv/bin/python -m elfquake.cli build-vlf-ionosphere-cumiana \
+  --image-root data/raw/vlf/cumiana/captures --era-start 2026-12-12T17:45:00Z \
+  --reference-end <80% of the era> --out-prefix data/derived/vlf_ionosphere/cumiana_era_4
+```
+
+Use the output with `--vlf-source ionosphere --embeddings <daily.csv>`.
+
+```sh
+PYTHONPATH=src .venv/bin/python -m elfquake.cli evaluate-point-process \
+  --labeled data/derived/multimodal/all_italy.spatial_vlf_image_windows.h1m15.labeled.csv \
+  --events data/derived/ingv/m15/events_italy_m15.current.normalized.csv \
+  --era-start 2026-12-12T17:45:00Z --holdout-end 2027-01-15T00:00:00Z \
+  --vlf-source embeddings --embeddings <embeddings.csv> --out <report.json>
+```
+
+</details>
+
+Earlier versions with every table:
+[counts](https://github.com/danja/elfquake/blob/2ad4307/docs/count-target.md),
+[ionosphere](https://github.com/danja/elfquake/blob/2ad4307/docs/vlf-ionosphere-observables.md),
+[point process](https://github.com/danja/elfquake/blob/2ad4307/docs/point-process.md).

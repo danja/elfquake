@@ -55,7 +55,7 @@ skill on `era_4`", with the numbers.
 
 Reported with the result and labelled exploratory: raw (unresidualized)
 embeddings, B2 natural-noise ionosphere observables
-([VLF Ionosphere Observables](vlf-ionosphere-observables.md)), and the
+([VLF Ionosphere Observables](count-target.md#ionosphere-observables-option-b2)), and the
 hand-built image features. No secondary result changes the verdict.
 
 ## What may change after registration

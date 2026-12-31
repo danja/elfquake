@@ -14,7 +14,7 @@ ELFQuake は、極低周波（ELF）・超低周波（VLF）の自然電波観�
 
 イタリアを対象とした、合成データから実データへの転移評価パイプラインが動作しています。現在の結果は歴史的な地震率ベースラインを上回っておらず、地震予測能力は確認されていません。
 
-現在の重点は、時系列ホールドアウト評価、合成データの拡充、そして Cumiana VLF 観測の継続収集です。実データで十分な正例・負例が得られるまで、実データの教師あり学習は制限されています。詳細は [docs/report.md](docs/report.md)、[docs/model-comparison.md](docs/model-comparison.md)、[docs/next-actions.md](docs/next-actions.md) を参照してください。
+現在の重点は、時系列ホールドアウト評価、合成データの拡充、そして Cumiana VLF 観測の継続収集です。実データで十分な正例・負例が得られるまで、実データの教師あり学習は制限されています。詳細は [docs/report.md](docs/report.md)、[docs/model-candidates.md](docs/model-candidates.md)、[docs/next-actions.md](docs/next-actions.md) を参照してください。
 
 ## データとモデル
 
@@ -64,5 +64,5 @@ ELFQuake は、極低周波（ELF）・超低周波（VLF）の自然電波観�
 * [開発環境](docs/development-environment.md)
 * [データソース一覧](docs/source-inventory.md)
 * [ISEE Japan VLF](docs/vlf-japan-isee.md)
-* [モデル比較](docs/model-comparison.md)
+* [モデル比較](docs/model-candidates.md)
 * [サンドパイル・シミュレーション](docs/sandpile-simulation.md)

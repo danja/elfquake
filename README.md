@@ -22,9 +22,9 @@ Status, 2026-12-20: **no earthquake prediction capability is claimed or demonstr
 * **The VLF encoder is pretrained label-free on the GPU.** A masked-patch transformer with rotary positions, trained on Cumiana and ISEE Moshiri spectrogram tiles, beats cheap interpolation baselines and recovers the hour of day better than the raw spectrum ([VLF Tile Pretraining](docs/vlf-tile-pretraining.md)).
 * **On `era_4` so far, VLF adds nothing distinguishable from the nulls.** The record is days old. A weekly job appends one evaluation line, and the first line able to reject anything is expected in early January 2027.
 
-The project also keeps a separate Japan research track using ISEE Moshiri CDF VLF spectra and Japanese seismic catalogs. Japan data is used for scientific comparison, signal-shape analysis and **label-free** encoder pretraining only. No Japan labels enter the Italy evaluation, and ISEE research-use terms apply. See [vlf-japan-isee.md](docs/vlf-japan-isee.md) and [japan-earthquake-vlf-window.md](docs/japan-earthquake-vlf-window.md).
+The project also keeps a separate Japan research track using ISEE Moshiri CDF VLF spectra and Japanese seismic catalogs. Japan data is used for scientific comparison, signal-shape analysis and **label-free** encoder pretraining only. No Japan labels enter the Italy evaluation, and ISEE research-use terms apply. See [vlf-japan-isee.md](docs/vlf-japan-isee.md) and [vlf-event-checks.md](docs/vlf-event-checks.md#kyushu).
 
-The earlier synthetic-to-real transfer suite (July 2026) is described in [report.md](docs/report.md) and [model-comparison.md](docs/model-comparison.md).
+The earlier synthetic-to-real transfer suite (July 2026) is described in [report.md](docs/report.md) and [model-candidates.md](docs/model-candidates.md).
 
 ### Held-out Transfer Trial Map
 
@@ -99,8 +99,7 @@ This is a simplified stress-and-release analogy, not a geological model. Its val
 * [Multimodal Feasibility](docs/multimodal-feasibility.md)
 * [Systemd Service](docs/systemd-service.md)
 * [Initial Model Trials](docs/initial-model-trials.md)
-* [Model Comparison](docs/model-comparison.md)
-* [Model Scaling Requirements](docs/model-scaling-requirements.md)
+* [Earlier Model Experiments](docs/model-candidates.md)
 * [Sandpile Simulation](docs/sandpile-simulation.md)
 * [Japan ISEE VLF](docs/vlf-japan-isee.md)
-* [Japan Earthquake/VLF Window](docs/japan-earthquake-vlf-window.md)
+* [VLF Before Two Earthquakes](docs/vlf-event-checks.md#kyushu)
