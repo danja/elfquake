@@ -90,8 +90,9 @@ merge, push or publish it until the data provider agrees to publication
 * **Registered test:** run [version 2](pre-registration-v2.md) on or after
   2027-02-16. Do not score labels from 2027-01-15 onward before then.
 * **Japan.** The ISEE archive has refused connections since at least 2026-12-20.
-  Local CDF files are excluded from the backup as re-fetchable, which is not
-  true while the host is down. Include them, or accept the risk.
+  All 1,472 local CDF files were copied to the backup disk and checked on 2027-01-01. The nightly
+  run also copies the prepared input for the registered test. It copies new CDF files only once
+  `BACKUP_EXCLUDE` is removed from `/etc/default/elfquake` (`HUMANS.md`, section 3).
 * **Moshiri credit** stays with all [joint encoder outputs](vlf-japan-isee.md#training-credit).
 
 ## Stopped

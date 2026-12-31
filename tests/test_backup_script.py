@@ -26,6 +26,8 @@ def data(tmp_path):
     forecast = tmp_path / "derived/reports/etas_live/forecasts/2027-01-01_1d.json"
     forecast.parent.mkdir(parents=True)
     forecast.write_text("{}")
+    (tmp_path / "derived/vlf_tiles").mkdir()
+    (tmp_path / "derived/vlf_tiles/isee_mos.npz").write_text("tiles")
     add(tmp_path / "derived/reports", tmp_path / "derived/reports/forecast_ledger")
     return forecast
 
@@ -40,6 +42,7 @@ def test_copies_the_record_and_keeps_deleted_files(tmp_path, data):
     copy = tmp_path / "disk/elfquake-live/reports/etas_live/forecasts" / data.name
     assert copy.read_text() == "{}"
     assert (tmp_path / "disk/elfquake-raw/a.csv").exists() and (tmp_path / "disk/elfquake-live.last-backup").exists()
+    assert (tmp_path / "disk/elfquake-live/vlf_tiles/isee_mos.npz").read_text() == "tiles"
     data.unlink()
     assert run(tmp_path).returncode == 0
     assert copy.exists()

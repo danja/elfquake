@@ -27,6 +27,12 @@ Raw data and the live forecasts are copied nightly to `/backup/elfquake`, but th
 machine. Choose whether a second copy elsewhere is worth it (for example a
 cloud bucket or another host), and Claude can script it.
 
+New Japan VLF files are left out until you run this once. It needs your password:
+
+```sh
+sudo sed -i '/^BACKUP_EXCLUDE=/d' /etc/default/elfquake
+```
+
 ## 4. Read the weekly summary from early January
 
 The weekly timer is installed and first runs Monday 2026-12-21 at 04:30.

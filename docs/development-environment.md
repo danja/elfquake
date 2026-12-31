@@ -62,7 +62,8 @@ of captures this way (`MISTAKES.md`, 2026-12-20). The backup timer copies
 is missing or on the same device as the source.
 
 The same script copies the [live forecasts](etas-live.md), their scores, signed dates and frozen
-settings to `elfquake-live/`, and checks the copy against the ledger. If one of these files changes,
+settings to `elfquake-live/`, with the prepared Moshiri input for the
+[registered test](pre-registration-v2.md). It checks the copy against the ledger. If one of these files changes,
 the old version is kept in `elfquake-live-replaced/`. To restore them, copy the folder to a new place
 and check it before replacing anything:
 
