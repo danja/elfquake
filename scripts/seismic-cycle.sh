@@ -13,10 +13,15 @@ mkdir -p "$root" "$raw"
   --min-mag 1.5 --limit 10000 --out-root "$raw"
 "$python_bin" -m elfquake.cli normalize-ingv-events --raw "$raw"/*.txt --out "$events"
 if [[ $# == 0 ]]; then
-  "$python_bin" -m elfquake.models.seismic_cycle "$events" "$root" --daily
-  # Separate series (finding 142). It runs last, so a failure here is reported
-  # by the timer but cannot affect the 19-cell series above.
+  # Another program can fill the GPU, so a failed run is tried once more on the CPU
+  # (about 2 minutes). Files already written are kept.
   status=0
+  "$python_bin" -m elfquake.models.seismic_cycle "$events" "$root" --daily || {
+    echo "daily run failed, trying again on the CPU" >&2
+    CUDA_VISIBLE_DEVICES="" "$python_bin" -m elfquake.models.seismic_cycle "$events" "$root" --daily || status=$?
+  }
+  # Separate series (finding 142). Neither series can stop the other or the stamp,
+  # and the timer reports any failure.
   ./scripts/etas-live-cycle.sh || status=$?
   "$python_bin" -m elfquake.forecast_ledger stamp || status=$?
   exit "$status"

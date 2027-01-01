@@ -66,6 +66,10 @@ Coverage must reach within two hours of the run. A day is scored once coverage e
 beyond it. Compare ETAS with the recent blend on paired days only (`paired_recent`), by mean
 Poisson deviance per cell-day. Lower is better.
 
+The fit uses the GPU if it can. If the run fails, for example because another program has filled the
+GPU, it is tried once more on the CPU, which takes about two minutes. The `device` field of each
+forecast says which was used. A failure here does not stop the other series or the signed date.
+
 ## National daily series
 
 `scripts/etas-live-cycle.sh` runs after the 19-cell series. It pulls M2+ events of the last 385
