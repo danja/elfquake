@@ -53,10 +53,13 @@ class CompanionTests(unittest.TestCase):
         content = path.read_bytes()
         again = self.run_both(base.NOW + timedelta(hours=1), quake)
         self.assertEqual((again["issued"], path.read_bytes()), ([], content))
+        report = json.loads(content)
+        report["expected_small"][0] = 0.0            # as saved before the correction of 2027-01-01
+        path.write_text(json.dumps(report))
         target = (datetime(2027, 1, 6, 5, tzinfo=timezone.utc), 3.1)
         done = self.run_both(datetime(2027, 1, 7, 13, tzinfo=timezone.utc), [*quake, target])
         self.assertEqual((done["days"], done["events"]), (1, 1))
-        self.assertIsNotNone(done["gain_per_event_small_vs_both"])
+        self.assertTrue(np.isfinite(done["gain_per_event_small_vs_both"]))
 
     def test_small_events_raise_the_forecast_nearby_and_later_ones_do_not(self):
         start = 8000.0

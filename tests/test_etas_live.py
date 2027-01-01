@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -12,6 +13,7 @@ from elfquake.models import etas_live as live
 from elfquake.models.etas import days_since
 
 NOW = datetime(2027, 1, 5, 14, 0, tzinfo=timezone.utc)
+QUIET = (NOW - timedelta(days=20), 3.0)
 HEADER = "event_id,event_time_utc,latitude,longitude,magnitude,event_type,raw_file\n"
 PARAMS = {"mu": 1.0, "K": 0.3, "alpha": 1.0, "c": 0.01, "p": 1.1, "D": 1.0, "q": 1.9, "gamma": 0.8}
 
@@ -78,6 +80,33 @@ class LiveTests(unittest.TestCase):
             done = self.run_cycle(root, datetime(2027, 1, 7, 13, tzinfo=timezone.utc), [shock, target])
             self.assertEqual(done["scores"]["1d_M4+"]["events"], 1)
             self.assertGreater(done["scores"]["1d_M4+"]["gain_per_event_vs_recent"]["both"], 0)
+
+    def test_near_zero_cells_are_kept_and_old_rounded_zeros_still_get_a_score(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, usual = Path(tmp), self.model
+            tiny = [2e-10] + usual["smoothed_per_day"][1:]      # as in the real model
+            part = {**usual["models"]["both"], "background_per_day": tiny}
+            self.model = {**usual, "smoothed_per_day": tiny, "models": {"base": part, "both": part}}
+            self.run_cycle(root, NOW, [QUIET])
+            path = root / "out/forecasts/2027-01-06_1d.json"
+            report = json.loads(path.read_text())
+            self.assertGreater(min(min(v) for v in report["expected"].values()), 0)
+            for values in report["expected"].values():
+                values[0] = 0.0                                 # a forecast saved before the correction
+            path.write_text(json.dumps(report))
+            self.run_cycle(root, datetime(2027, 1, 7, 13, tzinfo=timezone.utc), [QUIET])
+            score = json.loads((root / "out/scores/2027-01-06_1d.json").read_text())["score"]
+            for target in score.values():
+                for values in target["models"].values():
+                    self.assertTrue(np.isfinite(list(values.values())).all())
+
+    def test_a_scoring_fault_does_not_stop_the_next_forecast(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with mock.patch.object(live, "score_closed", side_effect=ValueError("broken")), \
+                    self.assertRaisesRegex(ValueError, "broken"):
+                self.run_cycle(root, NOW, [QUIET])
+            self.assertTrue((root / "out/forecasts/2027-01-06_1d.json").exists())
 
     def test_unusable_pulls_are_refused(self):
         with tempfile.TemporaryDirectory() as tmp:

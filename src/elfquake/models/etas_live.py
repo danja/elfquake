@@ -3,9 +3,9 @@
     python -m elfquake.models.etas_live fit --events <M2 catalog.csv> --data-end <utc> --out <model.json>
     python -m elfquake.models.etas_live cycle --model <model.json> --pull <a.csv> <b.csv> --root <dir>
 
-`fit` freezes every parameter. `cycle` scores closed windows, then issues the
-forecast for the next UTC day and the seven days from the same midnight, using
-only events before the end of the pull. Forecasts and scores are written once.
+`fit` freezes every parameter. `cycle` issues the forecast for the next UTC day
+and the seven days from the same midnight, using only events before the end of
+the pull, then scores closed windows. Forecasts and scores are written once.
 Research output. It is not a warning service and establishes no prediction skill.
 """
 
@@ -43,6 +43,13 @@ MODELS = ("recent_smoothed", "base", "both")
 # any live window was scored (scripts/freeze-live-scoring.py). Do not change them.
 WIDE_SHAPE = {1: {"recent_smoothed": 0.03, "base": 0.1, "both": 0.1},
               7: {"recent_smoothed": 0.1, "base": 0.1, "both": 0.1}}
+LEAST = 5e-10               # the first forecasts kept 9 decimals, so a stored 0 means less than this
+
+
+def stored(values):
+    """Expected counts of a saved forecast, never zero."""
+    values = np.asarray(values, dtype=float)
+    return np.where(values > 0, values, LEAST)
 
 
 def geometry():
@@ -156,7 +163,7 @@ def score(report, catalog, setup=None):
         observed = np.bincount(cells[window & (mag >= minimum - 1e-9)], minlength=len(report["cells"]))
         values = {}
         for m in MODELS:
-            mean = np.asarray(report["expected"][m])[None] * scale
+            mean = stored(report["expected"][m])[None] * scale
             values[m] = {"expected": float(mean.sum()),
                          "log_likelihood": float(log_likelihood(observed[None], mean)[0]),
                          "wide_log_score": float(log_score(observed[None], mean, mean / shape[m])[0])}
@@ -227,7 +234,7 @@ def issue(path, model_path, model, catalog, sources, start, horizon, clock, setu
         "horizon_days": horizon, "history_end_utc": history_end, "sources": sources,
         "model": str(model_path), "model_sha256": hashlib.sha256(model_path.read_bytes()).hexdigest(),
         "cells": model["cells"], "large_fraction": model["large_fraction"],
-        "expected": {m: [round(float(v), 9) for v in values[m]] for m in MODELS}}
+        "expected": {m: [float(f"{v:.9g}") for v in values[m]] for m in MODELS}}
     write_json(path, {**report, **{k: v(report) if callable(v) else v for k, v in extra.items()}})
     return report
 
@@ -238,14 +245,13 @@ def cycle(model_path, pulls, root, now=None):
     model = json.loads(model_path.read_text())
     catalog, sources, coverage = checked_pull(pulls, now)
     setup = geometry()
-    scores, pending = score_closed(root, catalog, sources, coverage, setup)
     start = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
     for horizon in HORIZONS:
         path = root / "forecasts" / f"{start:%Y-%m-%d}_{horizon}d.json"
         if path.exists():
             continue
         issue(path, model_path, model, catalog, sources, start, horizon, clock, setup)
-        pending.append(path.stem)
+    scores, pending = score_closed(root, catalog, sources, coverage, setup)     # last, so a fault here cannot stop an issue
     summary = {"coverage_end_utc": format_utc(coverage), "pending": pending, "scores": summarize(scores)}
     write_json(root / "summary.json", summary, replace=True)
     return summary

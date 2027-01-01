@@ -2,6 +2,15 @@
 
 Log of what went wrong, why, and what prevents a repeat. Newest first.
 
+## 2027-01-01: The live score could not handle its own saved forecasts
+
+Live forecasts were saved with nine decimals. The quietest cell expects about 2e-10 events a day,
+so it was saved as 0, and the log score of 0 is not a number. The first national score would have
+stopped the daily run, before it issued the next forecast. A rehearsal on a copy found it seven
+hours earlier. The unit tests had passed because their model gives every cell the same rate of 0.01.
+Save small numbers with significant digits, not decimals. Issue forecasts before scoring. Before a
+live series starts, run its whole cycle on a copy with the real model, scoring included.
+
 ## 2026-12-31: Scored before looking at the largest values
 
 The ground movement test was scored while two stations showed "movement" of 6 and 147 metres. They

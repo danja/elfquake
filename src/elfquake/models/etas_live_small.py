@@ -23,7 +23,7 @@ import numpy as np
 from elfquake.features.common import format_utc, parse_utc
 from elfquake.models.etas import cell_indices, days_since
 from elfquake.models.etas_dense import trigger_field
-from elfquake.models.etas_live import FrozenBackground, checked_pull, geometry
+from elfquake.models.etas_live import FrozenBackground, checked_pull, geometry, stored
 from elfquake.models.etas_long import EtasModel
 from elfquake.models.etas_neural import cell_log_score
 from elfquake.models.etas_rolling import M0, START
@@ -88,7 +88,7 @@ def issue(root, model_path, catalog, sources, coverage, clock, setup):
             "schema": "elfquake.etas_live_small.v1", "issued_utc": format_utc(now), "start_utc": report["start_utc"],
             "end_utc": report["end_utc"], "history_end_utc": report["history_end_utc"], "sources": sources,
             "forecast_sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "model_sha256": digest,
-            "share": SHARE, "ratio": RATIO, "shape": SHAPE, "expected_small": [round(float(v), 9) for v in small]})
+            "share": SHARE, "ratio": RATIO, "shape": SHAPE, "expected_small": [float(f"{v:.9g}") for v in small]})
         issued.append(path.stem)
     return issued
 
@@ -112,7 +112,7 @@ def score(root):
         a, b = mine["shape"]
         result = {"start_utc": mine["start_utc"], "events": int(observed.sum()), "models": {}}
         for name, mean in (("both", json.loads(source.read_text())["expected"]["both"]), ("small", mine["expected_small"])):
-            mean = np.asarray(mean)
+            mean = stored(mean)
             result["models"][name] = {"expected": round(float(mean.sum()), 6), "log_score": float(
                 cell_log_score(observed, mean, np.exp(a + b * np.log(mean))).sum())}
         write_json(target, result)

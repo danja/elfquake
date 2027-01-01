@@ -69,15 +69,19 @@ Poisson deviance per cell-day. Lower is better.
 ## National daily series
 
 `scripts/etas-live-cycle.sh` runs after the 19-cell series. It pulls M2+ events of the last 385
-days and refuses capped, stale or gapped pulls. It then scores windows that closed at least 12
-hours earlier, and issues forecasts from `recent_smoothed` (the simple baseline), `base` (ETAS with
-cascade only) and `both` (all corrections).
+days and refuses capped, stale or gapped pulls. It issues forecasts from `recent_smoothed` (the
+simple baseline), `base` (ETAS with cascade only) and `both` (all corrections), then scores windows
+that closed at least 12 hours earlier.
 
 * **Frozen model:** `data/derived/models/etas_live/2026-12-30.json`, SHA-256
   `ad13393594dc3787f559ec8be67380a24771c61e8482450e9c648be177b26cd5`.
 * **Score to use:** `wide_gain_per_event_vs_recent`, a negative binomial that allows for
   clustering. Its frozen shapes are 0.03 for `recent_smoothed` at 1 day and 0.1 for the rest. The
   Poisson score is secondary.
+* **Saved zeros:** the 1-day forecasts for 2026-12-31 and 2027-01-01 were rounded to nine decimals, so
+  one or two very quiet cells hold 0. All scores read a saved 0 as 5e-10, the largest value it can
+  stand for. Later forecasts keep nine significant digits. This was set before the first national
+  score (finding 159).
 * **Windows in the summary:** every 1-day window, and 7-day windows that start on a Monday.
 * **Reading it:** ask first whether `both` beats `recent_smoothed` and `base` on M2.5+. Most of
   the past gain came from large sequences, so the answer may need one. About 20 M4+ events a year
